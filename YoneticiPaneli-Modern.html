@@ -1,0 +1,1278 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Yönetici Paneli - Mola ve Operasyon Takip</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Firebase SDK (Compat for single-file reliability) -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+    <style>
+        * {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: radial-gradient(circle at 20% 20%, #f5f4f0 0%, #dcdad2 100%);
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Telefon Çerçevesi (Masaüstünde gerçekçi çerçeve, mobilde tam ekran) */
+        .phone-shell {
+            width: 100%;
+            max-width: 430px;
+            height: 100vh;
+            max-height: 900px;
+            background-color: #ebe9e2;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        @media (min-width: 500px) {
+            .phone-shell {
+                height: 865px;
+                border-radius: 48px;
+                border: 11px solid #1f2124;
+                box-shadow: 
+                    0 30px 60px -12px rgba(0, 0, 0, 0.35),
+                    0 0 0 2px #46494f,
+                    inset 0 0 8px rgba(0,0,0,0.2);
+            }
+        }
+
+        /* Dinamik Ada (Masaüstü önizleme detayı) */
+        .dynamic-island {
+            width: 110px;
+            height: 28px;
+            background: #0d0e10;
+            border-radius: 20px;
+            margin: 0 auto;
+        }
+
+        /* Kabartmalı (Skeuomorphic / Neumorphic) Krem Modül Kartları */
+        .neu-tile {
+            background: linear-gradient(145deg, #f8f7f3 0%, #e1dfd6 100%);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 
+                0 4px 8px rgba(35, 32, 24, 0.14),
+                0 1px 2px rgba(35, 32, 24, 0.1),
+                inset 0 1px 1px rgba(255, 255, 255, 0.9),
+                inset 0 -2px 3px rgba(175, 170, 155, 0.35);
+            border-radius: 15px;
+            transition: all 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .neu-tile:active {
+            transform: scale(0.95);
+            box-shadow: 
+                0 1px 3px rgba(35, 32, 24, 0.15),
+                inset 0 2px 5px rgba(140, 135, 120, 0.45);
+        }
+
+        /* Rapor Yükle Altın/Kehribar Kabartmalı Kart (Görseldeki 12. kart) */
+        .neu-tile-gold {
+            background: linear-gradient(145deg, #ead7a8 0%, #c8ad6d 100%);
+            border: 1px solid rgba(255, 248, 225, 0.75);
+            box-shadow: 
+                0 4px 9px rgba(85, 65, 20, 0.22),
+                inset 0 1px 1px rgba(255, 250, 235, 0.85),
+                inset 0 -2px 4px rgba(135, 108, 45, 0.45);
+            border-radius: 15px;
+            transition: all 0.16s ease;
+        }
+
+        .neu-tile-gold:active {
+            transform: scale(0.95);
+        }
+
+        /* Şube Seçici Hap Butonlar */
+        .branch-pill-light {
+            background: linear-gradient(180deg, #faf9f6 0%, #dfddd4 100%);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 
+                0 3px 6px rgba(0, 0, 0, 0.14),
+                inset 0 1px 1px #ffffff,
+                inset 0 -2px 3px rgba(160, 155, 140, 0.35);
+            color: #26292e;
+        }
+
+        .branch-pill-dark {
+            background: linear-gradient(180deg, #3c4049 0%, #1c1e22 100%);
+            border: 1px solid #4c515c;
+            box-shadow: 
+                0 4px 8px rgba(0, 0, 0, 0.28),
+                inset 0 1px 1px rgba(255, 255, 255, 0.18),
+                inset 0 -2px 4px rgba(0, 0, 0, 0.6);
+            color: #f3f4f6;
+        }
+
+        .branch-pill-inactive {
+            background: linear-gradient(180deg, #e5e3db 0%, #d4d1c7 100%);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.12);
+            color: #5b5e63;
+        }
+
+        /* Yuvarlak Tarih Rozeti */
+        .date-badge {
+            background: radial-gradient(circle at 35% 30%, #fcfbf7 0%, #e2dfd5 100%);
+            border: 2px solid #cbb682;
+            box-shadow: 
+                0 3px 6px rgba(0,0,0,0.14),
+                inset 0 1px 2px #ffffff;
+        }
+
+        /* Hızlı Aksiyon Hap Butonları */
+        .action-pill {
+            box-shadow: 
+                0 3px 6px rgba(0, 0, 0, 0.18),
+                inset 0 1px 1px rgba(255, 255, 255, 0.35),
+                inset 0 -2px 3px rgba(0, 0, 0, 0.25);
+            transition: transform 0.14s ease;
+        }
+        .action-pill:active {
+            transform: scale(0.95);
+        }
+
+        /* 4 Koyu İstatistik Kartı */
+        .stat-dark-card {
+            background: linear-gradient(180deg, #333740 0%, #22252b 100%);
+            border: 1px solid #434853;
+            box-shadow: 
+                0 5px 10px rgba(0, 0, 0, 0.22),
+                inset 0 1px 1px rgba(255, 255, 255, 0.12);
+            border-radius: 15px;
+        }
+
+        /* Molada Personel Kartı */
+        .break-card {
+            background: linear-gradient(165deg, #f6f5f0 0%, #e4e1d7 100%);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 
+                0 4px 10px rgba(35, 32, 24, 0.12),
+                inset 0 1px 1px #ffffff;
+            border-radius: 16px;
+        }
+
+        /* Özel Yatay ve Dikey Scrollbar Gizleme */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Modal Animasyonu */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0.4; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- TELEFON ÇERÇEVESİ -->
+    <div class="phone-shell" id="appShell">
+        
+        <!-- ÜST DURUM ÇUBUĞU VE ORMAN YEŞİLİ BAŞLIK -->
+        <header class="bg-[#1b4d3e] text-white pt-2.5 pb-3.5 px-4 shadow-md z-20 shrink-0 select-none">
+            <!-- iOS Tarzı Üst Bar -->
+            <div class="flex items-center justify-between text-[12px] font-semibold tracking-tight mb-2 px-1">
+                <span id="liveClock">13:08</span>
+                <div class="dynamic-island hidden sm:block"></div>
+                <div class="flex items-center gap-1.5">
+                    <!-- Bağlantı Durumu Göstergesi -->
+                    <span id="syncIndicator" title="Firebase & GAS Durumu" class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+                    <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M12 3C7.46 3 3.34 4.78.29 7.67c-.18.18-.29.43-.29.71 0 .28.11.53.29.71l11 11c.39.39 1.02.39 1.41 0l11-11c.18-.18.29-.43.29-.71 0-.28-.11-.53-.29-.71C20.66 4.78 16.54 3 12 3z"/></svg>
+                    <div class="w-5 h-2.5 border border-white/80 rounded-[3px] p-[1px] flex items-center">
+                        <div class="bg-white h-full w-4/5 rounded-[1px]"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Başlık Satırı -->
+            <div class="relative flex items-center justify-center pt-0.5">
+                <button onclick="openNewBreakModal()" title="Yeni Mola Başlat" class="absolute left-0 w-8 h-8 rounded-full bg-[#266350] hover:bg-[#2f755f] flex items-center justify-center text-emerald-100 transition active:scale-90">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                </button>
+                <h1 class="text-[19px] font-semibold tracking-tight text-[#f4f6f4]">Yönetici Paneli</h1>
+                <button onclick="switchTab('profil')" title="Yönetici Profili & Ayarlar" class="absolute right-0 w-8 h-8 rounded-full bg-[#266350] hover:bg-[#2f755f] flex items-center justify-center text-emerald-200 transition active:scale-90">
+                    <i data-lucide="user" class="w-4 h-4 fill-current"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- ANA İÇERİK ALANI (KAYDIRILABİLİR) -->
+        <main id="mainContent" class="flex-1 overflow-y-auto no-scrollbar px-3.5 pt-3 pb-20 space-y-3">
+
+            <!-- 1. 4x3 MODÜL GRID (12 ADET KABARTMALI KREM İKON KARTI) -->
+            <section aria-label="Yönetim Modülleri" class="grid grid-cols-4 gap-2">
+                <!-- Satır 1 -->
+                <button onclick="openModule('personel')" class="neu-tile py-2 px-1 flex flex-col items-center justify-center gap-1">
+                    <div class="w-8 h-8 flex items-center justify-center text-[#5c594f]">
+                        <i data-lucide="users" class="w-6 h-6 stroke-[1.8]"></i>
+                    </div>
+                    <span class="text-[10.5px] font-semibold text-[#2d2c28] leading-tight text-center tracking-tight">Personel Listesi</span>
+                </button>
+
+                <button onclick="switchTab('moladakiler')" class="neu-tile py-2 px-1 flex flex-col items-center justify-center gap-1">
+                    <div class="w-8 h-8 flex items-center justify-center text-[#7c5836]">
+                        <i data-lucide="coffee" class="w-6 h-6 stroke-[1.8]"></i>
+                    </div>
+                    <span class="text-[10.5px] font-semibold text-[#2d2c28] leading-tight text-center tracking-tight">Moladakiler</span>
+                </button>
+
+                <button onclick="openModule('gunsonu')" class="neu-tile py-2 px-1 flex flex-col items-center justify-center gap-1">
+                    <div class="w-8 h-8 flex items-center justify-center text-[#8a6d43]">
+                        <i data-lucide="clipboard-list" class="w-6 h-6 stroke-[1.8]"></i>
+                    </div>
+                    <span class="text-[10.5px] font-semibold text-[#2d2c28] leading-tight text-center tracking-tight">Günsonu</span>
+                </button>
+
+                <button onclick="switchTab('sift')" class="neu-tile py-2 px-1 flex flex-col items-center justify-center gap-1">
+                    <div class="w-8 h-8 flex items-center justify-center text-[#99463d]">
+                        <i data-lucide="calendar-days" class="w-6 h-6 stroke-[1.8]"></i>
+                    </div>
+                    <span class="text-[10.5px] font-semibold text-[#2d2c28] leading-tight text-center tracking-tight">Haftalık Şift</span>
+                </button>
+
+                <!-- Satır 2 -->
+                <button onclick="openModule('servis')" class="neu-tile py-2 px-1 flex flex-col items-center justify-center gap-1">
+                    <div class="w-8 h-8 flex items-center justify-center text-[#a67b38]">
+                        <i data-lucide="bus" class="w-6 h-6 stroke-[1.8]"></i>
+                    </div>
+                    <span class="text-[10.5px] font-semibold text-[#2d2c28] leading-tight text-center tracking-tight">Servis</span>
+                </button>
+
+                <button onclick="openModule('bar')" class="neu-tile py-2 px-1 flex flex-col items-center justify-center gap-1">
+                    <div class="w-8 h-8 flex items-center justify-center text-[#4d7c6f]">
+                        <i data-lucide="martini" class="w-6 h-6 stroke-[1.8]"></i>
+                    </div>
+                    <span class="text-[10.5px] font-semibold text-[#2d2c28] leading-tight text-center tracking-tight">Bar</span>
+                </button>
+
+                <button onclick="openModule('primler')" class="neu-tile py-2 px-1 flex flex-col items-center justify-center gap-1">
+                    <div class="w-8 h-8 flex items-center justify-center text-[#4b728a]">
+                        <i data-lucide="gem" class="w-6 h-6 stroke-[1.8]"></i>
+                    </div>
+                    <span class="text-[10.5px] font-semibold text-[#2d2c28] leading-tight text-center tracking-tight">Primler</span>
+                </button>
+
+                <button onclick="openModule('ciro')" class="neu-tile py-2 px-1 flex flex-col items-center justify-center gap-1">
+                    <div class="w-8 h-8 flex items-center justify-center text-[#5c6f52]">
+                        <i data-lucide="bar-chart-3" class="w-6 h-6 stroke-[1.8]"></i>
+                    </div>
+                    <span class="text-[10.5px] font-semibold text-[#2d2c28] leading-tight text-center tracking-tight">Ciro / Ortalama</span>
+                </button>
+
+                <!-- Satır 3 -->
+                <button onclick="openModule('gm')" class="neu-tile py-2 px-1 flex flex-col items-center justify-center gap-1">
+                    <div class="w-8 h-8 flex items-center justify-center text-[#b5892e]">
+                        <i data-lucide="star" class="w-6 h-6 fill-[#d4a644]/40 stroke-[1.8]"></i>
+                    </div>
+                    <span class="text-[10.5px] font-semibold text-[#2d2c28] leading-tight text-center tracking-tight">GM Raporu</span>
+                </button>
+
+                <button onclick="openModule('adisyon')" class="neu-tile py-2 px-1 flex flex-col items-center justify-center gap-1">
+                    <div class="w-8 h-8 flex items-center justify-center text-[#52606d]">
+                        <i data-lucide="receipt-text" class="w-6 h-6 stroke-[1.8]"></i>
+                    </div>
+                    <span class="text-[10.5px] font-semibold text-[#2d2c28] leading-tight text-center tracking-tight">Adisyon Bul</span>
+                </button>
+
+                <button onclick="openModule('omni')" class="neu-tile py-2 px-1 flex flex-col items-center justify-center gap-1">
+                    <div class="w-8 h-8 flex items-center justify-center text-[#4a5568]">
+                        <i data-lucide="link-2" class="w-6 h-6 stroke-[1.8]"></i>
+                    </div>
+                    <span class="text-[10.5px] font-semibold text-[#2d2c28] leading-tight text-center tracking-tight">Omni Giriş</span>
+                </button>
+
+                <button onclick="openModule('raporyukle')" class="neu-tile-gold py-2 px-1 flex flex-col items-center justify-center gap-1">
+                    <div class="w-8 h-8 flex items-center justify-center text-[#5c4314]">
+                        <i data-lucide="upload" class="w-6 h-6 stroke-[2.1]"></i>
+                    </div>
+                    <span class="text-[10.5px] font-bold text-[#3d2b0a] leading-tight text-center tracking-tight">Rapor Yükle</span>
+                </button>
+            </section>
+
+            <!-- 2. ŞUBE SEÇİCİ TOGGLE (MAVİ BAHÇE / OPTİMUM) -->
+            <section class="grid grid-cols-2 gap-2.5 pt-0.5">
+                <button id="btnMaviBahce" onclick="selectBranch('mavibahce')" class="branch-pill-light py-2 px-3 rounded-full text-[13px] font-semibold transition-all flex items-center justify-center gap-1.5">
+                    <span>Mavi Bahçe</span>
+                    <span class="text-[10px] opacity-70 font-normal">(40dk)</span>
+                </button>
+                <button id="btnOptimum" onclick="selectBranch('optimum')" class="branch-pill-dark py-2 px-3 rounded-full text-[13px] font-semibold transition-all flex items-center justify-center gap-1.5">
+                    <span>Optimum</span>
+                    <span class="text-[10px] opacity-75 font-normal">(30dk)</span>
+                </button>
+            </section>
+
+            <!-- 3. TARİH GÖSTERGESİ -->
+            <section class="flex items-center justify-center py-0.5">
+                <button onclick="cycleDate()" title="Tarihi Değiştir" class="flex items-center gap-2.5 group active:scale-95 transition">
+                    <div class="date-badge w-9 h-9 rounded-full flex items-center justify-center font-bold text-[15px] text-[#282622]">
+                        <span id="dateDay">27</span>
+                    </div>
+                    <div class="text-left leading-tight">
+                        <div id="dateMonthYear" class="text-[13.5px] font-semibold text-[#2b2a27]">Kasım 2026</div>
+                        <div id="dateWeekday" class="text-[11px] font-medium text-[#6c6960]">Cuma</div>
+                    </div>
+                </button>
+            </section>
+
+            <!-- 4. HIZLI AKSİYON BARI (4 RENKLİ HAP BUTON) -->
+            <section class="grid grid-cols-4 gap-2">
+                <button onclick="openModule('telsiz')" class="action-pill bg-gradient-to-b from-[#458a5e] to-[#2e6b44] text-white py-1.5 px-2 rounded-full flex items-center justify-center gap-1 text-[11.5px] font-semibold">
+                    <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
+                    <span>Telsiz</span>
+                </button>
+
+                <button onclick="openModule('mesaj')" class="action-pill bg-gradient-to-b from-[#e8a348] to-[#c97e24] text-white py-1.5 px-2 rounded-full flex items-center justify-center gap-1 text-[11.5px] font-semibold">
+                    <i data-lucide="message-circle" class="w-3.5 h-3.5 fill-white/20"></i>
+                    <span>Mesaj</span>
+                </button>
+
+                <button onclick="openModule('postalar')" class="action-pill bg-gradient-to-b from-[#4582c4] to-[#2b629e] text-white py-1.5 px-2 rounded-full flex items-center justify-center gap-1 text-[11.5px] font-semibold">
+                    <i data-lucide="mail" class="w-3.5 h-3.5"></i>
+                    <span>Postalar</span>
+                </button>
+
+                <button onclick="openModule('menu')" class="action-pill bg-gradient-to-b from-[#8b929c] to-[#69707a] text-white py-1.5 px-2 rounded-full flex items-center justify-center gap-1 text-[11.5px] font-semibold">
+                    <i data-lucide="utensils" class="w-3.5 h-3.5"></i>
+                    <span>Menü</span>
+                </button>
+            </section>
+
+            <!-- 5. İSTATİSTİK ÖZET KARTLARI (4 KOYU KART) -->
+            <section class="grid grid-cols-4 gap-2">
+                <div class="stat-dark-card py-2.5 px-1 text-center text-white">
+                    <div id="statMolada" class="text-[20px] font-bold leading-none mb-1">4</div>
+                    <div class="text-[10.5px] text-gray-300 font-medium">Molada</div>
+                </div>
+                <div class="stat-dark-card py-2.5 px-1 text-center text-white">
+                    <div id="statSureAsan" class="text-[20px] font-bold leading-none mb-1 text-amber-300">0</div>
+                    <div class="text-[10.5px] text-gray-300 font-medium">Süre aşan</div>
+                </div>
+                <div class="stat-dark-card py-2.5 px-1 text-center text-white">
+                    <div id="statVardiyada" class="text-[20px] font-bold leading-none mb-1">20</div>
+                    <div class="text-[10.5px] text-gray-300 font-medium">Vardiyada</div>
+                </div>
+                <div class="stat-dark-card py-2.5 px-1 text-center text-white">
+                    <div id="statToplam" class="text-[20px] font-bold leading-none mb-1">23</div>
+                    <div class="text-[10.5px] text-gray-300 font-medium">Toplam</div>
+                </div>
+            </section>
+
+            <!-- 6. 'MOLADA' YATAY KAYDIRILABİLİR PERSONEL KARTLARI -->
+            <section class="pt-0.5">
+                <div class="flex items-center justify-between mb-2 px-0.5">
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-[13px] font-extrabold tracking-wide text-[#242320] uppercase">
+                            MOLADA <span id="moladaHeaderCount">4</span>
+                        </h2>
+                        <span class="bg-[#2c7a5b] text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-full shadow-sm">
+                            Personel
+                        </span>
+                    </div>
+                    <button onclick="openNewBreakModal()" class="text-[11px] font-semibold text-[#1b4d3e] hover:underline flex items-center gap-0.5">
+                        <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Mola Ekle
+                    </button>
+                </div>
+
+                <!-- Yatay Kart Listesi -->
+                <div id="breakCardsContainer" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-2 snap-x">
+                    <!-- JS ile dinamik doldurulacak -->
+                </div>
+            </section>
+
+        </main>
+
+        <!-- 7. SABİT ALT NAVİGASYON BARI -->
+        <nav class="bg-[#f3f2ed]/95 backdrop-blur-md border-t border-[#d8d5cb] px-3 py-2 flex items-center justify-around shrink-0 z-20 select-none">
+            <button onclick="switchTab('anasayfa')" data-tab="anasayfa" class="nav-btn flex flex-col items-center gap-0.5 text-[#1b4d3e] font-bold transition">
+                <i data-lucide="home" class="w-5 h-5 fill-[#1b4d3e]"></i>
+                <span class="text-[10.5px]">Ana Sayfa</span>
+            </button>
+
+            <button onclick="switchTab('moladakiler')" data-tab="moladakiler" class="nav-btn flex flex-col items-center gap-0.5 text-[#75736b] font-medium transition">
+                <i data-lucide="coffee" class="w-5 h-5"></i>
+                <span class="text-[10.5px]">Moladakiler</span>
+            </button>
+
+            <button onclick="switchTab('sift')" data-tab="sift" class="nav-btn flex flex-col items-center gap-0.5 text-[#75736b] font-medium transition">
+                <i data-lucide="calendar" class="w-5 h-5"></i>
+                <span class="text-[10.5px]">Şift</span>
+            </button>
+
+            <button onclick="switchTab('profil')" data-tab="profil" class="nav-btn flex flex-col items-center gap-0.5 text-[#75736b] font-medium transition">
+                <i data-lucide="user" class="w-5 h-5"></i>
+                <span class="text-[10.5px]">Profil</span>
+            </button>
+        </nav>
+
+        <!-- MODÜL & DETAY ÇEKMECESİ (BOTTOM SHEET MODAL) -->
+        <div id="modalOverlay" class="hidden absolute inset-0 bg-black/45 backdrop-blur-[2px] z-40 flex flex-col justify-end">
+            <div id="modalSheet" class="bg-[#f4f3ee] rounded-t-3xl max-h-[86%] flex flex-col shadow-2xl border-t border-white animate-slide-up">
+                <!-- Modal Tutamaç ve Başlık -->
+                <div class="pt-2.5 pb-3 px-5 border-b border-[#dfdcd2] flex items-center justify-between shrink-0">
+                    <div>
+                        <div class="w-10 h-1 bg-gray-300 rounded-full mx-auto mb-2 sm:hidden"></div>
+                        <h3 id="modalTitle" class="text-[16px] font-bold text-[#1b4d3e]">Modül Başlığı</h3>
+                        <p id="modalSubtitle" class="text-[11px] text-[#6b685f]">Şube: Optimum</p>
+                    </div>
+                    <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-[#e4e1d7] hover:bg-[#d6d2c5] flex items-center justify-center text-[#3a3832] transition">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Modal Dinamik İçerik -->
+                <div id="modalBody" class="p-4 overflow-y-auto no-scrollbar space-y-3 text-[13px] text-[#2b2a27]">
+                    <!-- JS ile doldurulacak -->
+                </div>
+            </div>
+        </div>
+
+        <!-- BİLDİRİM TOAST MESAJI -->
+        <div id="toastBox" class="hidden absolute top-20 left-1/2 -translate-x-1/2 bg-[#1f2421] text-white text-[12px] font-medium px-4 py-2 rounded-full shadow-lg z-50 whitespace-nowrap transition-opacity">
+            İşlem tamamlandı
+        </div>
+
+    </div>
+
+    <script>
+        /**
+         * =========================================================================
+         * 1. FIREBASE & GOOGLE APPS SCRIPT (GAS) YAPILANDIRMASI
+         * Yüklenen 110920.txt dosyasındaki veritabanı ve şube kuralları entegre edildi.
+         * =========================================================================
+         */
+        const FIREBASE_CONFIG = {
+            apiKey: "AIzaSyDummyKeyForMolaTakipIntegration",
+            authDomain: "mola-takip-c1fd6.firebaseapp.com",
+            databaseURL: "https://mola-takip-c1fd6-default-rtdb.firebaseio.com",
+            projectId: "mola-takip-c1fd6",
+            storageBucket: "mola-takip-c1fd6.appspot.com",
+            messagingSenderId: "104829104921",
+            appId: "1:104829104921:web:9f82a1b4c3d5e6f7"
+        };
+
+        // Google Apps Script Web App URL (Ayarlar/Profil sekmesinden güncellenebilir)
+        let GAS_URL = localStorage.getItem('gas_url') || "";
+
+        // Şube Kuralları (Dosyadaki kurallara birebir uygun: Mavi Bahçe 40 dk, Optimum 30 dk)
+        const BRANCH_RULES = {
+            mavibahce: {
+                id: 'mavibahce',
+                name: 'Mavi Bahçe',
+                mealMinutes: 40,
+                teaMinutes: 15,
+                totalDailyQuota: 70
+            },
+            optimum: {
+                id: 'optimum',
+                name: 'Optimum',
+                mealMinutes: 30,
+                teaMinutes: 15,
+                totalDailyQuota: 70
+            }
+        };
+
+        // Uygulama Durumu (State)
+        let state = {
+            activeBranch: 'optimum', // Görselde Optimum koyu/aktif vurgulu, ikisi de tıklanabilir
+            activeTab: 'anasayfa',
+            selectedDateIndex: 0,
+            firebaseConnected: false,
+            dates: [
+                { day: '27', monthYear: 'Kasım 2026', weekday: 'Cuma' },
+                { day: '28', monthYear: 'Kasım 2026', weekday: 'Cumartesi' },
+                { day: '29', monthYear: 'Kasım 2026', weekday: 'Pazar' },
+                { day: '30', monthYear: 'Kasım 2026', weekday: 'Pazartesi' }
+            ],
+            // Şubelere Göre Personel ve Aktif Mola Verileri
+            data: {
+                optimum: {
+                    stats: { vardiyada: 20, toplam: 23 },
+                    activeBreaks: [
+                        {
+                            id: 'opt-1',
+                            name: 'Doğukan Sarıçam',
+                            role: 'garson',
+                            avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&h=120&fit=crop&crop=face',
+                            elapsedSec: 13 * 60 + 3, // 13:03
+                            breakType: 'Öğlen Yemeği',
+                            durationMin: 30,
+                            exitTime: '10:08',
+                            returnTime: '15:36',
+                            remainingDailyMin: 70,
+                            shift: '16:00-24:00',
+                            completedItems: ['Öğlen Yemeği 30 dk']
+                        },
+                        {
+                            id: 'opt-2',
+                            name: 'Enes Berk',
+                            role: 'barista',
+                            avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&h=120&fit=crop&crop=face',
+                            elapsedSec: 14 * 60 + 27, // 14:27
+                            breakType: 'Çay Molası',
+                            durationMin: 15,
+                            exitTime: '14:12',
+                            returnTime: '14:27',
+                            remainingDailyMin: 49,
+                            shift: '12:00-21:00',
+                            completedItems: ['Öğlen Yemeği', 'Çay Molası']
+                        },
+                        {
+                            id: 'opt-3',
+                            name: 'Şevval Yılmaz',
+                            role: 'servis',
+                            avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120&h=120&fit=crop&crop=face',
+                            elapsedSec: 27 * 60 + 15, // 27:15
+                            breakType: 'Öğlen Yemeği',
+                            durationMin: 30,
+                            exitTime: '10:25',
+                            returnTime: '10:55',
+                            remainingDailyMin: 70,
+                            shift: '10:00-19:00',
+                            completedItems: ['Öğlen Yemeği 30 dk']
+                        },
+                        {
+                            id: 'opt-4',
+                            name: 'Kaan Demir',
+                            role: 'mutfak',
+                            avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&h=120&fit=crop&crop=face',
+                            elapsedSec: 8 * 60 + 42,
+                            breakType: 'Çay Molası',
+                            durationMin: 15,
+                            exitTime: '13:00',
+                            returnTime: '13:15',
+                            remainingDailyMin: 55,
+                            shift: '11:00-20:00',
+                            completedItems: ['Çay Molası 15 dk']
+                        }
+                    ],
+                    staff: [
+                        { id: 's1', name: 'Doğukan Sarıçam', role: 'Garson', shift: '16:00-24:00', status: 'Molada', posta: 'S-1' },
+                        { id: 's2', name: 'Enes Berk', role: 'Barista', shift: '12:00-21:00', status: 'Molada', posta: 'G1' },
+                        { id: 's3', name: 'Şevval Yılmaz', role: 'Servis', shift: '10:00-19:00', status: 'Molada', posta: 'S-2' },
+                        { id: 's4', name: 'Kaan Demir', role: 'Mutfak', shift: '11:00-20:00', status: 'Molada', posta: 'G1' },
+                        { id: 's5', name: 'Mert Aydın', role: 'Komi', shift: '12:00-21:00', status: 'Vardiyada', posta: 'S-1' },
+                        { id: 's6', name: 'Zeynep Kaya', role: 'Hostes', shift: '13:00-22:00', status: 'Vardiyada', posta: 'S-2' }
+                    ],
+                    // Ciro / Ortalama verileri (Ödemeler toplamı / hesap sayısı - Yüksekten düşüğe sıralanır)
+                    ciroList: [
+                        { personel: 'Doğukan Sarıçam', toplamOdeme: 28450, hesapSayisi: 38 },
+                        { personel: 'Şevval Yılmaz', toplamOdeme: 24120, hesapSayisi: 34 },
+                        { personel: 'Mert Aydın', toplamOdeme: 19800, hesapSayisi: 31 },
+                        { personel: 'Enes Berk', toplamOdeme: 16400, hesapSayisi: 29 }
+                    ],
+                    // Postalar (G1, S-1, S-2 ardışık gün tekrarsız dağıtım)
+                    postalar: [
+                        { zone: 'G1 (Giriş & Bahçe)', staff: 'Enes Berk, Kaan Demir', yesterday: 'Mert Aydın' },
+                        { zone: 'S-1 (Salon Orta)', staff: 'Doğukan Sarıçam, Mert Aydın', yesterday: 'Şevval Yılmaz' },
+                        { zone: 'S-2 (Teras & VIP)', staff: 'Şevval Yılmaz, Zeynep Kaya', yesterday: 'Doğukan Sarıçam' }
+                    ]
+                },
+                mavibahce: {
+                    stats: { vardiyada: 18, toplam: 21 },
+                    activeBreaks: [
+                        {
+                            id: 'mb-1',
+                            name: 'Arda Özkan',
+                            role: 'garson',
+                            avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=120&h=120&fit=crop&crop=face',
+                            elapsedSec: 18 * 60 + 12,
+                            breakType: 'Öğlen Yemeği',
+                            durationMin: 40, // Mavi Bahçe 40 dk kuralı
+                            exitTime: '12:50',
+                            returnTime: '13:30',
+                            remainingDailyMin: 60,
+                            shift: '11:00-20:00',
+                            completedItems: ['Öğlen Yemeği 40 dk']
+                        },
+                        {
+                            id: 'mb-2',
+                            name: 'Selin Aksoy',
+                            role: 'servis',
+                            avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=120&h=120&fit=crop&crop=face',
+                            elapsedSec: 6 * 60 + 45,
+                            breakType: 'Çay Molası',
+                            durationMin: 15,
+                            exitTime: '13:02',
+                            returnTime: '13:17',
+                            remainingDailyMin: 55,
+                            shift: '12:00-21:00',
+                            completedItems: ['Öğlen Yemeği', 'Çay Molası']
+                        }
+                    ],
+                    staff: [
+                        { id: 'm1', name: 'Arda Özkan', role: 'Garson', shift: '11:00-20:00', status: 'Molada', posta: 'G1' },
+                        { id: 'm2', name: 'Selin Aksoy', role: 'Servis', shift: '12:00-21:00', status: 'Molada', posta: 'S-1' },
+                        { id: 'm3', name: 'Burak Yıldız', role: 'Barista', shift: '10:00-19:00', status: 'Vardiyada', posta: 'S-2' },
+                        { id: 'm4', name: 'Ece Koç', role: 'Garson', shift: '14:00-23:00', status: 'Vardiyada', posta: 'G1' }
+                    ],
+                    ciroList: [
+                        { personel: 'Arda Özkan', toplamOdeme: 31200, hesapSayisi: 41 },
+                        { personel: 'Selin Aksoy', toplamOdeme: 26900, hesapSayisi: 37 },
+                        { personel: 'Ece Koç', toplamOdeme: 21500, hesapSayisi: 33 }
+                    ],
+                    postalar: [
+                        { zone: 'G1 (Ön Bahçe)', staff: 'Arda Özkan, Ece Koç', yesterday: 'Burak Yıldız' },
+                        { zone: 'S-1 (Ana Salon)', staff: 'Selin Aksoy', yesterday: 'Arda Özkan' },
+                        { zone: 'S-2 (Kış Bahçesi)', staff: 'Burak Yıldız', yesterday: 'Selin Aksoy' }
+                    ]
+                }
+            },
+            messages: [
+                { from: 'Bölge Müdürü', text: 'Akşam yoğunluğu öncesi mola dönüş saatlerine hassasiyet gösterelim.', time: '12:45' },
+                { from: 'Mutfak Şefi', text: 'Günün spesiyali hazır, servis ekibine bilgi verildi.', time: '12:15' }
+            ]
+        };
+
+        /**
+         * =========================================================================
+         * 2. FIREBASE BAŞLATMA VE SENKRONİZASYON (FALLBACK DESTEKLİ)
+         * =========================================================================
+         */
+        let db = null;
+        function initFirebase() {
+            try {
+                if (typeof firebase !== 'undefined' && FIREBASE_CONFIG.databaseURL) {
+                    if (!firebase.apps.length) {
+                        firebase.initializeApp(FIREBASE_CONFIG);
+                    }
+                    db = firebase.database();
+                    // Canlı bağlantı dinleyicisi
+                    db.ref('.info/connected').on('value', (snap) => {
+                        state.firebaseConnected = snap.val() === true;
+                        const dot = document.getElementById('syncIndicator');
+                        if (dot) {
+                            dot.className = state.firebaseConnected 
+                                ? 'w-2 h-2 rounded-full bg-emerald-400 inline-block' 
+                                : 'w-2 h-2 rounded-full bg-amber-300 inline-block';
+                        }
+                    });
+
+                    // Firebase üzerinde aktif mola verisi varsa dinle
+                    db.ref('activeBreaks').on('value', (snapshot) => {
+                        const val = snapshot.val();
+                        if (val && val[state.activeBranch]) {
+                            state.data[state.activeBranch].activeBreaks = Object.values(val[state.activeBranch]);
+                            renderAll();
+                        }
+                    });
+                }
+            } catch (err) {
+                console.warn('Firebase yerel modda çalışıyor:', err.message);
+            }
+        }
+
+        function syncToBackend(path, payload) {
+            // Firebase'e yazmayı dene
+            if (db && state.firebaseConnected) {
+                db.ref(path).set(payload).catch(() => {});
+            }
+            // GAS_URL tanımlıysa POST isteği gönder
+            if (GAS_URL) {
+                fetch(GAS_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ branch: state.activeBranch, path, payload, timestamp: Date.now() })
+                }).catch(() => {});
+            }
+        }
+
+        /**
+         * =========================================================================
+         * 3. RENDER VE CANLI SAYAÇ FONKSİYONLARI
+         * =========================================================================
+         */
+        function formatSeconds(totalSeconds) {
+            const mins = Math.floor(totalSeconds / 60);
+            const secs = totalSeconds % 60;
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function renderAll() {
+            const branchObj = state.data[state.activeBranch];
+            const breaks = branchObj.activeBreaks;
+
+            // Şube Toggle Görünümü
+            const btnMB = document.getElementById('btnMaviBahce');
+            const btnOpt = document.getElementById('btnOptimum');
+            if (state.activeBranch === 'mavibahce') {
+                btnMB.className = 'branch-pill-light py-2 px-3 rounded-full text-[13px] font-bold transition-all flex items-center justify-center gap-1.5 ring-2 ring-[#1b4d3e]/25';
+                btnOpt.className = 'branch-pill-inactive py-2 px-3 rounded-full text-[13px] font-semibold transition-all flex items-center justify-center gap-1.5';
+            } else {
+                btnMB.className = 'branch-pill-light py-2 px-3 rounded-full text-[13px] font-semibold transition-all flex items-center justify-center gap-1.5';
+                btnOpt.className = 'branch-pill-dark py-2 px-3 rounded-full text-[13px] font-bold transition-all flex items-center justify-center gap-1.5';
+            }
+
+            // Tarih Göstergesi
+            const currentD = state.dates[state.selectedDateIndex];
+            document.getElementById('dateDay').textContent = currentD.day;
+            document.getElementById('dateMonthYear').textContent = currentD.monthYear;
+            document.getElementById('dateWeekday').textContent = currentD.weekday;
+
+            // İstatistik Hesaplama
+            const moladaCount = breaks.length;
+            const sureAsanCount = breaks.filter(b => Math.floor(b.elapsedSec / 60) > b.durationMin).length;
+            document.getElementById('statMolada').textContent = moladaCount;
+            document.getElementById('statSureAsan').textContent = sureAsanCount;
+            document.getElementById('statVardiyada').textContent = branchObj.stats.vardiyada;
+            document.getElementById('statToplam').textContent = branchObj.stats.toplam;
+            document.getElementById('moladaHeaderCount').textContent = moladaCount;
+
+            // Yatay Molada Kartlarını Oluştur
+            const container = document.getElementById('breakCardsContainer');
+            if (breaks.length === 0) {
+                container.innerHTML = `
+                    <div class="break-card w-full p-4 text-center text-[#5e5c54] text-[12px]">
+                        Şu anda molada personel bulunmuyor. Yeni mola başlatmak için <b>+ Mola Ekle</b> butonuna dokunun.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = breaks.map(person => {
+                const isOvertime = Math.floor(person.elapsedSec / 60) > person.durationMin;
+                const timeColor = isOvertime ? 'text-red-600' : 'text-[#1c1b18]';
+                const clockBg = isOvertime ? 'bg-red-600' : 'bg-[#2c7a5b]';
+
+                return `
+                <article class="break-card min-w-[162px] max-w-[168px] p-2.5 flex flex-col justify-between snap-start shrink-0 relative ${isOvertime ? 'ring-1 ring-red-400' : ''}">
+                    <!-- Üst: Avatar + İsim + Rol -->
+                    <div class="flex items-center gap-2 mb-1.5">
+                        <img src="${person.avatar}" 
+                             onerror="this.src='https://placehold.co/80x80/2c7a5b/ffffff?text=${encodeURIComponent(person.name[0])}'"
+                             alt="${person.name}" 
+                             class="w-7 h-7 rounded-full object-cover border border-white shadow-sm shrink-0">
+                        <div class="min-w-0">
+                            <h3 class="text-[11.5px] font-bold text-[#1f1e1b] truncate leading-tight">${person.name}</h3>
+                            <p class="text-[10px] text-[#6d6a61] truncate leading-tight">${person.role}</p>
+                        </div>
+                    </div>
+
+                    <!-- Orta: Büyük Yeşil Saat İkonu + Sayaç -->
+                    <div class="flex items-center gap-1.5 my-1">
+                        <div class="w-5 h-5 rounded-full ${clockBg} text-white flex items-center justify-center shrink-0 shadow-xs">
+                            <i data-lucide="clock" class="w-3 h-3 stroke-[2.5]"></i>
+                        </div>
+                        <span id="timer-${person.id}" class="text-[17px] font-extrabold tracking-tight ${timeColor}">
+                            ${formatSeconds(person.elapsedSec)}
+                        </span>
+                    </div>
+
+                    <!-- Mola Detayları -->
+                    <div class="text-[9.8px] text-[#45433d] space-y-0.5 leading-snug my-1">
+                        <div class="font-semibold text-[#262521]">${person.breakType} ${person.durationMin} dk</div>
+                        <div class="text-[#5e5b52]">${person.exitTime} çıkış - ${person.returnTime} dönüş</div>
+                        <div class="font-medium">Kalan ${person.remainingDailyMin} dk</div>
+                    </div>
+
+                    <!-- Alt: Vardiya Bilgisi + Onay Tiki (Molayı Bitir) -->
+                    <div class="pt-1.5 mt-1 border-t border-[#d6d2c6] flex items-center justify-between">
+                        <span class="text-[9.5px] font-medium text-[#5c5950]">Vardiya: ${person.shift}</span>
+                        <button onclick="finishBreak('${person.id}')" title="Molayı Bitir" class="w-5 h-5 rounded-full hover:bg-emerald-100 text-[#2c7a5b] flex items-center justify-center transition active:scale-90">
+                            <i data-lucide="check" class="w-3.5 h-3.5 stroke-[2.6]"></i>
+                        </button>
+                    </div>
+                </article>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // Her saniye mola sayaçlarını ve saat göstergesini güncelle
+        setInterval(() => {
+            Object.keys(state.data).forEach(branchKey => {
+                state.data[branchKey].activeBreaks.forEach(p => {
+                    p.elapsedSec += 1;
+                    if (branchKey === state.activeBranch) {
+                        const timerEl = document.getElementById(`timer-${p.id}`);
+                        if (timerEl) {
+                            timerEl.textContent = formatSeconds(p.elapsedSec);
+                        }
+                    }
+                });
+            });
+        }, 1000);
+
+        /**
+         * =========================================================================
+         * 4. ETKİLEŞİM VE ŞUBE / MOLA İŞLEMLERİ
+         * =========================================================================
+         */
+        function selectBranch(branchKey) {
+            state.activeBranch = branchKey;
+            renderAll();
+            showToast(`${BRANCH_RULES[branchKey].name} şubesi seçildi (${BRANCH_RULES[branchKey].mealMinutes} dk yemek molası)`);
+        }
+
+        function cycleDate() {
+            state.selectedDateIndex = (state.selectedDateIndex + 1) % state.dates.length;
+            renderAll();
+        }
+
+        function finishBreak(personId) {
+            const list = state.data[state.activeBranch].activeBreaks;
+            const idx = list.findIndex(p => p.id === personId);
+            if (idx > -1) {
+                const person = list[idx];
+                list.splice(idx, 1);
+                syncToBackend(`activeBreaks/${state.activeBranch}`, list);
+                renderAll();
+                showToast(`${person.name} molasını tamamladı.`);
+            }
+        }
+
+        function openNewBreakModal() {
+            const rule = BRANCH_RULES[state.activeBranch];
+            const staffList = state.data[state.activeBranch].staff;
+
+            openModal(
+                'Yeni Mola Başlat',
+                `${rule.name} • Yemek: ${rule.mealMinutes} dk | Çay: ${rule.teaMinutes} dk`,
+                `
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-[#4a4842] mb-1">Personel Seçin</label>
+                        <select id="newBreakStaff" class="w-full p-2.5 rounded-xl bg-white border border-[#d4d0c5] text-[13px] font-medium">
+                            ${staffList.map(s => `<option value="${s.name}|${s.role}|${s.shift}">${s.name} (${s.role})</option>`).join('')}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-[#4a4842] mb-1">Mola Türü (Şube Kuralına Göre)</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="breakType" value="meal" checked class="peer sr-only">
+                                <div class="p-2.5 rounded-xl bg-white border border-[#d4d0c5] peer-checked:border-[#1b4d3e] peer-checked:bg-[#1b4d3e]/10 text-center">
+                                    <div class="font-bold text-[#1b4d3e]">Öğlen Yemeği</div>
+                                    <div class="text-[11px] text-gray-600">${rule.mealMinutes} Dakika</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="breakType" value="tea" class="peer sr-only">
+                                <div class="p-2.5 rounded-xl bg-white border border-[#d4d0c5] peer-checked:border-[#1b4d3e] peer-checked:bg-[#1b4d3e]/10 text-center">
+                                    <div class="font-bold text-[#1b4d3e]">Çay Molası</div>
+                                    <div class="text-[11px] text-gray-600">${rule.teaMinutes} Dakika</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                    <button onclick="confirmNewBreak()" class="w-full py-3 rounded-xl bg-[#1b4d3e] text-white font-bold text-[13px] shadow-md active:scale-98 transition">
+                        Molayı Başlat
+                    </button>
+                </div>
+                `
+            );
+        }
+
+        function confirmNewBreak() {
+            const raw = document.getElementById('newBreakStaff').value.split('|');
+            const typeVal = document.querySelector('input[name="breakType"]:checked').value;
+            const rule = BRANCH_RULES[state.activeBranch];
+            const duration = typeVal === 'meal' ? rule.mealMinutes : rule.teaMinutes;
+            const breakLabel = typeVal === 'meal' ? 'Öğlen Yemeği' : 'Çay Molası';
+
+            const now = new Date();
+            const exitStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+            const retDate = new Date(now.getTime() + duration * 60000);
+            const retStr = `${String(retDate.getHours()).padStart(2,'0')}:${String(retDate.getMinutes()).padStart(2,'0')}`;
+
+            const newEntry = {
+                id: 'brk-' + Date.now(),
+                name: raw[0],
+                role: raw[1].toLowerCase(),
+                avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&h=120&fit=crop&crop=face',
+                elapsedSec: 0,
+                breakType: breakLabel,
+                durationMin: duration,
+                exitTime: exitStr,
+                returnTime: retStr,
+                remainingDailyMin: Math.max(0, 70 - duration),
+                shift: raw[2] || '12:00-21:00',
+                completedItems: [`${breakLabel} ${duration} dk`]
+            };
+
+            state.data[state.activeBranch].activeBreaks.unshift(newEntry);
+            syncToBackend(`activeBreaks/${state.activeBranch}`, state.data[state.activeBranch].activeBreaks);
+            closeModal();
+            renderAll();
+            showToast(`${raw[0]} için ${duration} dk mola başlatıldı.`);
+        }
+
+        /**
+         * =========================================================================
+         * 5. TÜM MODÜLLER (12 GRID KARTI + 4 HIZLI AKSİYON + ALT NAVİGASYON)
+         * =========================================================================
+         */
+        function openModule(moduleKey) {
+            const branch = state.data[state.activeBranch];
+            const branchName = BRANCH_RULES[state.activeBranch].name;
+
+            switch (moduleKey) {
+                case 'personel':
+                    openModal('Personel Listesi', `${branchName} Şubesi • Toplam ${branch.staff.length} Kayıtlı Personel`, `
+                        <div class="flex gap-2 mb-2">
+                            <input id="newStaffName" type="text" placeholder="Yeni personel adı soyadı..." class="flex-1 px-3 py-2 rounded-xl bg-white border border-[#d4d0c5] text-[12px]">
+                            <button onclick="addStaffMember()" class="px-3 py-2 rounded-xl bg-[#1b4d3e] text-white font-semibold text-[12px]">+ Ekle</button>
+                        </div>
+                        <div class="space-y-2">
+                            ${branch.staff.map(s => `
+                                <div class="bg-white p-2.5 rounded-xl border border-[#e3e0d6] flex items-center justify-between">
+                                    <div>
+                                        <div class="font-bold text-[#22211e]">${s.name}</div>
+                                        <div class="text-[11px] text-[#6d6a61]">${s.role} • Vardiya: ${s.shift} • Posta: <b>${s.posta}</b></div>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-full text-[10.5px] font-semibold ${s.status === 'Molada' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">
+                                        ${s.status}
+                                    </span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `);
+                    break;
+
+                case 'ciro':
+                    // Dosyadaki kural: Ödemeler toplamı / hesap sayısı oranına göre en yüksekten en düşüğe sıralı
+                    const sortedCiro = [...branch.ciroList].map(item => ({
+                        ...item,
+                        ortalama: (item.toplamOdeme / item.hesapSayisi)
+                    })).sort((a, b) => b.ortalama - a.ortalama);
+
+                    openModal('Ciro / Hesap Ortalaması', `${branchName} • Kişi Başı Ortalama Sıralaması (Yüksekten Düşüğe)`, `
+                        <div class="bg-[#1b4d3e]/10 p-2.5 rounded-xl text-[11px] text-[#1b4d3e] font-medium">
+                            Formül: Ödemeler Toplamı ÷ Hesap Sayısı (En yüksek ortalama üstte listelenir)
+                        </div>
+                        <div class="space-y-2">
+                            ${sortedCiro.map((c, i) => `
+                                <div class="bg-white p-3 rounded-xl border border-[#e3e0d6] flex items-center justify-between">
+                                    <div class="flex items-center gap-2.5">
+                                        <span class="w-6 h-6 rounded-full bg-[#282c34] text-white text-[11px] font-bold flex items-center justify-center">${i + 1}</span>
+                                        <div>
+                                            <div class="font-bold text-[#22211e]">${c.personel}</div>
+                                            <div class="text-[11px] text-[#6d6a61]">Toplam: ₺${c.toplamOdeme.toLocaleString('tr-TR')} • ${c.hesapSayisi} Hesap</div>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="text-[14px] font-extrabold text-[#1b4d3e]">₺${c.ortalama.toFixed(2)}</div>
+                                        <div class="text-[10px] text-gray-500">Ort. Adisyon</div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `);
+                    break;
+
+                case 'postalar':
+                    // Dosyadaki kural: G1, S-1, S-2 ardışık gün tekrarsız dağıtım
+                    openModal('Postalar & Bölge Dağıtımı', `${branchName} • Ardışık Gün Tekrarsız Atama (G1 / S-1 / S-2)`, `
+                        <div class="space-y-2.5">
+                            ${branch.postalar.map(p => `
+                                <div class="bg-white p-3 rounded-xl border border-[#e3e0d6]">
+                                    <div class="flex items-center justify-between mb-1">
+                                        <span class="font-bold text-[#1b4d3e] text-[13px]">${p.zone}</span>
+                                        <span class="text-[10px] bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full font-semibold">Aktif Posta</span>
+                                    </div>
+                                    <div class="text-[12px] font-semibold text-[#2b2a27]">Bugün: ${p.staff}</div>
+                                    <div class="text-[10.5px] text-gray-500 mt-0.5">Dünkü Görevli (Tekrar Engelli): ${p.yesterday}</div>
+                                </div>
+                            `).join('')}
+                            <button onclick="rotatePostalar()" class="w-full py-2.5 rounded-xl bg-[#2b629e] text-white font-semibold text-[12px] shadow-sm active:scale-98">
+                                Ardışık Gün Rotasyonu Uygula
+                            </button>
+                        </div>
+                    `);
+                    break;
+
+                case 'gunsonu':
+                    openModal('Günsonu Kasa & Z Raporu', `${branchName} • ${state.dates[state.selectedDateIndex].day} ${state.dates[state.selectedDateIndex].monthYear}`, `
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="bg-white p-3 rounded-xl border border-[#e3e0d6]">
+                                <div class="text-[11px] text-gray-500">Toplam Ciro</div>
+                                <div class="text-[16px] font-extrabold text-[#1b4d3e]">₺142.850,00</div>
+                            </div>
+                            <div class="bg-white p-3 rounded-xl border border-[#e3e0d6]">
+                                <div class="text-[11px] text-gray-500">Kredi Kartı / Nakit</div>
+                                <div class="text-[12px] font-bold text-[#2b2a27] mt-1">KK: ₺118.400 • Nakit: ₺24.450</div>
+                            </div>
+                        </div>
+                        <div class="bg-white p-3 rounded-xl border border-[#e3e0d6] space-y-2">
+                            <div class="font-bold text-[12px]">Kasa Mutabakat Notu</div>
+                            <textarea rows="2" placeholder="Günsonu açıklaması girin..." class="w-full p-2 rounded-lg bg-[#f7f6f2] border border-[#dedbd0] text-[12px]">Z raporu ve POS mutabakatı eksiksiz tamamlandı.</textarea>
+                            <button onclick="closeModal(); showToast('Günsonu raporu Firebase & GAS sistemine kaydedildi.')" class="w-full py-2.5 rounded-xl bg-[#1b4d3e] text-white font-semibold text-[12px]">
+                                Günsonu Raporunu Onayla
+                            </button>
+                        </div>
+                    `);
+                    break;
+
+                case 'telsiz':
+                    openModal('Telsiz & Anlık Anons', `${branchName} • Tüm Ekibe Sesli/Yazılı Çağrı`, `
+                        <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-xl text-center space-y-2">
+                            <div class="w-12 h-12 rounded-full bg-[#2e6b44] text-white flex items-center justify-center mx-auto shadow-md animate-pulse">
+                                <i data-lucide="radio" class="w-6 h-6"></i>
+                            </div>
+                            <div class="font-bold text-[#1b4d3e]">Kanal 1: ${branchName} Operasyon</div>
+                            <p class="text-[11px] text-gray-600">Hızlı çağrı göndermek için aşağıdaki hazır anonslara dokunun:</p>
+                        </div>
+                        <div class="grid grid-cols-1 gap-2">
+                            <button onclick="closeModal(); showToast('Telsiz Anonsu: Mola süresi dolan personel alanına geçsin.')" class="p-2.5 rounded-xl bg-white border border-[#dedbd0] text-left font-semibold text-[12px] hover:bg-emerald-50">
+                                📢 "Mola süresi dolan arkadaşlar servis alanına geçsin."
+                            </button>
+                            <button onclick="closeModal(); showToast('Telsiz Anonsu: Salon girişinde yoğunluk var, destek bekleniyor.')" class="p-2.5 rounded-xl bg-white border border-[#dedbd0] text-left font-semibold text-[12px] hover:bg-emerald-50">
+                                📢 "Giriş yoğunluğu başladı, destek ekibi salona geçsin."
+                            </button>
+                        </div>
+                    `);
+                    break;
+
+                case 'mesaj':
+                    openModal('Ekip Mesajları', `${branchName} • Yönetici Duyuru Hattı`, `
+                        <div class="space-y-2 max-h-48 overflow-y-auto">
+                            ${state.messages.map(m => `
+                                <div class="bg-white p-2.5 rounded-xl border border-[#e3e0d6]">
+                                    <div class="flex justify-between text-[10.5px] font-bold text-[#1b4d3e]">
+                                        <span>${m.from}</span>
+                                        <span class="text-gray-400">${m.time}</span>
+                                    </div>
+                                    <p class="text-[12px] mt-1">${m.text}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div class="flex gap-2 pt-1">
+                            <input id="quickMsgInput" type="text" placeholder="Ekibe mesaj yazın..." class="flex-1 px-3 py-2 rounded-xl bg-white border border-[#d4d0c5] text-[12px]">
+                            <button onclick="sendQuickMessage()" class="px-4 py-2 rounded-xl bg-[#c97e24] text-white font-bold text-[12px]">Gönder</button>
+                        </div>
+                    `);
+                    break;
+
+                case 'raporyukle':
+                    openModal('Rapor Yükle (GAS & Bulut)', `${branchName} • Excel / POS Z-Raporu Aktarımı`, `
+                        <div class="border-2 border-dashed border-[#c8ad6d] bg-[#faf6eb] rounded-2xl p-5 text-center space-y-2">
+                            <i data-lucide="file-spreadsheet" class="w-8 h-8 text-[#8f6c22] mx-auto"></i>
+                            <div class="font-bold text-[#4a3710]">POS / Omni Rapor Dosyası Seçin</div>
+                            <p class="text-[11px] text-[#755c28]">Yüklenen veriler otomatik olarak Ciro/Ortalama ve Günsonu modüllerine işlenir.</p>
+                            <input type="file" id="reportFileInput" class="hidden" onchange="handleReportUpload(this)">
+                            <button onclick="document.getElementById('reportFileInput').click()" class="px-4 py-2 rounded-xl bg-[#8f6c22] text-white font-semibold text-[12px] shadow-sm">
+                                Dosya Seç & Yükle
+                            </button>
+                        </div>
+                    `);
+                    break;
+
+                default:
+                    const titles = {
+                        servis: 'Servis Operasyon Takibi',
+                        bar: 'Bar & İçecek Hazırlık',
+                        primler: 'Personel Prim Hakedişleri',
+                        gm: 'Genel Müdür (GM) Özet Raporu',
+                        adisyon: 'Adisyon Sorgulama',
+                        omni: 'Omni POS Entegrasyonu',
+                        menu: 'Güncel Menü & Stok Durumu'
+                    };
+                    openModal(titles[moduleKey] || 'Modül Detayı', `${branchName} Şubesi • Canlı Veri`, `
+                        <div class="bg-white p-3.5 rounded-xl border border-[#e3e0d6] space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-[#1b4d3e]">${titles[moduleKey] || moduleKey.toUpperCase()}</span>
+                                <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Aktif</span>
+                            </div>
+                            <p class="text-[12px] text-[#5c5950]">
+                                ${branchName} şubesi için veriler Firebase Realtime Database (<code>mola-takip-c1fd6</code>) ile senkronize çalışmaktadır.
+                            </p>
+                            <div class="grid grid-cols-2 gap-2 pt-1 text-[11px]">
+                                <div class="p-2 rounded-lg bg-[#f6f5f0]"><b>Aktif Masa:</b> 28 / 36</div>
+                                <div class="p-2 rounded-lg bg-[#f6f5f0]"><b>Mola Kuralı:</b> ${BRANCH_RULES[state.activeBranch].mealMinutes} dk</div>
+                            </div>
+                        </div>
+                    `);
+                    break;
+            }
+        }
+
+        function switchTab(tabKey) {
+            state.activeTab = tabKey;
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isTarget = btn.getAttribute('data-tab') === tabKey;
+                btn.className = isTarget 
+                    ? 'nav-btn flex flex-col items-center gap-0.5 text-[#1b4d3e] font-bold transition'
+                    : 'nav-btn flex flex-col items-center gap-0.5 text-[#75736b] font-medium transition';
+            });
+
+            if (tabKey === 'anasayfa') {
+                closeModal();
+            } else if (tabKey === 'moladakiler') {
+                const breaks = state.data[state.activeBranch].activeBreaks;
+                openModal('Tüm Moladakiler', `${BRANCH_RULES[state.activeBranch].name} • Aktif ${breaks.length} Personel`, `
+                    <div class="space-y-2">
+                        ${breaks.map(b => `
+                            <div class="bg-white p-3 rounded-xl border border-[#e3e0d6] flex items-center justify-between">
+                                <div>
+                                    <div class="font-bold text-[#1f1e1b]">${b.name} <span class="text-[11px] font-normal text-gray-500">(${b.role})</span></div>
+                                    <div class="text-[11px] text-[#4b4942]">${b.breakType} (${b.durationMin} dk) • Geçen: <b>${formatSeconds(b.elapsedSec)}</b></div>
+                                </div>
+                                <button onclick="finishBreak('${b.id}'); switchTab('moladakiler');" class="px-3 py-1.5 rounded-lg bg-[#1b4d3e] text-white text-[11px] font-semibold">
+                                    Bitir
+                                </button>
+                            </div>
+                        `).join('') || '<p class="text-center text-gray-500 py-4">Şu an molada kimse yok.</p>'}
+                    </div>
+                `);
+            } else if (tabKey === 'sift') {
+                const staff = state.data[state.activeBranch].staff;
+                openModal('Haftalık Şift Çizelgesi', `${BRANCH_RULES[state.activeBranch].name} • Vardiya & Posta Planı`, `
+                    <div class="space-y-2">
+                        ${staff.map(s => `
+                            <div class="bg-white p-2.5 rounded-xl border border-[#e3e0d6] flex items-center justify-between">
+                                <div>
+                                    <div class="font-bold text-[12.5px]">${s.name}</div>
+                                    <div class="text-[11px] text-gray-500">${s.role} • Posta: ${s.posta}</div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg bg-[#f3f2ed] font-bold text-[11.5px] text-[#1b4d3e]">${s.shift}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `);
+            } else if (tabKey === 'profil') {
+                openModal('Yönetici Profili & API Ayarları', 'Firebase & Google Apps Script Bağlantısı', `
+                    <div class="bg-white p-3 rounded-xl border border-[#e3e0d6] space-y-2.5">
+                        <div>
+                            <div class="text-[11px] text-gray-500">Firebase Database URL</div>
+                            <div class="text-[11.5px] font-mono bg-[#f5f4ef] p-2 rounded-lg text-[#1b4d3e] break-all">${FIREBASE_CONFIG.databaseURL}</div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-gray-500 mb-1">Google Apps Script (GAS_URL)</label>
+                            <input id="gasUrlInput" type="url" value="${GAS_URL}" placeholder="https://script.google.com/macros/s/.../exec" class="w-full p-2 rounded-lg bg-[#f5f4ef] border border-[#d8d5ca] text-[11.5px]">
+                        </div>
+                        <button onclick="saveGasUrl()" class="w-full py-2.5 rounded-xl bg-[#1b4d3e] text-white font-bold text-[12px]">
+                            Bağlantı Ayarlarını Kaydet
+                        </button>
+                    </div>
+                `);
+            }
+        }
+
+        // Yardımcı Aksiyonlar
+        function addStaffMember() {
+            const inp = document.getElementById('newStaffName');
+            const name = inp.value.trim();
+            if (!name) return;
+            state.data[state.activeBranch].staff.push({
+                id: 'st-' + Date.now(),
+                name,
+                role: 'Servis',
+                shift: '12:00-21:00',
+                status: 'Vardiyada',
+                posta: 'G1'
+            });
+            state.data[state.activeBranch].stats.vardiyada += 1;
+            state.data[state.activeBranch].stats.toplam += 1;
+            renderAll();
+            openModule('personel');
+            showToast(`${name} personel listesine eklendi.`);
+        }
+
+        function rotatePostalar() {
+            const p = state.data[state.activeBranch].postalar;
+            const temp = p[0].staff;
+            p[0].yesterday = p[0].staff;
+            p[0].staff = p[1].staff;
+            p[1].yesterday = p[1].staff;
+            p[1].staff = p[2].staff;
+            p[2].yesterday = p[2].staff;
+            p[2].staff = temp;
+            openModule('postalar');
+            showToast('Postalar ardışık gün tekrarsız olarak güncellendi.');
+        }
+
+        function sendQuickMessage() {
+            const inp = document.getElementById('quickMsgInput');
+            if (!inp.value.trim()) return;
+            const now = new Date();
+            state.messages.unshift({
+                from: 'Yönetici',
+                text: inp.value.trim(),
+                time: `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`
+            });
+            openModule('mesaj');
+            showToast('Mesaj tüm ekibe iletildi.');
+        }
+
+        function handleReportUpload(input) {
+            if (input.files && input.files[0]) {
+                closeModal();
+                showToast(`"${input.files[0].name}" başarıyla yüklendi ve işlendi.`);
+            }
+        }
+
+        function saveGasUrl() {
+            GAS_URL = document.getElementById('gasUrlInput').value.trim();
+            localStorage.setItem('gas_url', GAS_URL);
+            closeModal();
+            showToast('GAS_URL entegrasyonu kaydedildi.');
+        }
+
+        function openModal(title, subtitle, htmlContent) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalSubtitle').textContent = subtitle;
+            document.getElementById('modalBody').innerHTML = htmlContent;
+            document.getElementById('modalOverlay').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.add('hidden');
+            state.activeTab = 'anasayfa';
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isHome = btn.getAttribute('data-tab') === 'anasayfa';
+                btn.className = isHome 
+                    ? 'nav-btn flex flex-col items-center gap-0.5 text-[#1b4d3e] font-bold transition'
+                    : 'nav-btn flex flex-col items-center gap-0.5 text-[#75736b] font-medium transition';
+            });
+        }
+
+        // Modal dışına tıklayınca kapatma
+        document.getElementById('modalOverlay').addEventListener('click', (e) => {
+            if (e.target.id === 'modalOverlay') closeModal();
+        });
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const box = document.getElementById('toastBox');
+            box.textContent = msg;
+            box.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => box.classList.add('hidden'), 2600);
+        }
+
+        // Sayfa Yüklendiğinde Başlat
+        window.addEventListener('DOMContentLoaded', () => {
+            initFirebase();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
