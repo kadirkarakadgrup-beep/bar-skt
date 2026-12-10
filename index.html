@@ -76,23 +76,23 @@ function paint(soft){
   ({login:vLogin,home:vHome,alogin:vALogin,admin:vAdmin})[view]()
 }
 function out(){me="";LS.s("ck_me","");admin=false;view="login";paint()}
-const top=(r)=>'<div class="top"><span class="logo"><i>☕</i>Cookshop İstinye</span>'+(r||"")+'</div>';
+const hdr=(r)=>'<div class="top"><span class="logo"><i>☕</i>Cookshop İstinye</span>'+(r||"")+'</div>';
 
 function vLogin(){
-  $("#app").innerHTML=top()+'<h1>Hoş geldin 👋</h1><p class="sub">Adını seç, şifrenle gir.</p>'+
+  $("#app").innerHTML=hdr()+'<h1>Hoş geldin 👋</h1><p class="sub">Adını seç, şifrenle gir.</p>'+
   (staff.length?'<div class="card"><select id="who" aria-label="Adın"><option value="">Adını seç</option>'+staff.map(s=>'<option value="'+s.id+'"'+(s.id==me?" selected":"")+'>'+E(s.n)+'</option>').join("")+'</select><div style="height:10px"></div><input id="pw" type="password" placeholder="Şifren" autocomplete="current-password" aria-label="Şifre"><div style="height:12px"></div><button class="btn a" data-act="login">Giriş yap</button></div>':'<div class="card">Henüz personel eklenmemiş. Yönetici girişinden personel ekleyin.</div>')+
   '<button class="btn s o" data-act="toA" style="margin-top:6px">Yönetici girişi</button>';
   const pw=$("#pw");pw&&pw.addEventListener("keydown",e=>e.key=="Enter"&&act("login"));
 }
 function vALogin(){
   const first=cfgOk&&!cfg.ah;
-  $("#app").innerHTML=top('<button class="btn s o" data-act="toL">Geri</button>')+'<h1>Yönetici</h1><p class="sub">'+(first?"İlk kurulum: yönetici şifresi belirleyin (en az 4 karakter).":"Yönetici şifrenizi girin.")+'</p><div class="card">'+(cfgOk?'<input id="ap" type="password" placeholder="'+(first?"Yeni şifre":"Şifre")+'" aria-label="Yönetici şifresi"><div style="height:12px"></div><button class="btn a" data-act="alogin">'+(first?"Şifreyi kaydet ve gir":"Giriş")+'</button>':"Bağlanıyor…")+'</div>';
+  $("#app").innerHTML=hdr('<button class="btn s o" data-act="toL">Geri</button>')+'<h1>Yönetici</h1><p class="sub">'+(first?"İlk kurulum: yönetici şifresi belirleyin (en az 4 karakter).":"Yönetici şifrenizi girin.")+'</p><div class="card">'+(cfgOk?'<input id="ap" type="password" placeholder="'+(first?"Yeni şifre":"Şifre")+'" aria-label="Yönetici şifresi"><div style="height:12px"></div><button class="btn a" data-act="alogin">'+(first?"Şifreyi kaydet ve gir":"Giriş")+'</button>':"Bağlanıyor…")+'</div>';
   const ap=$("#ap");ap&&ap.addEventListener("keydown",e=>e.key=="Enter"&&act("alogin"));
 }
 function vHome(){
   const st=staff.find(s=>s.id==me);if(!st)return;
   const mine=open_().find(l=>l.sid==me),ob=open_();
-  let h=top('<button class="btn s o" data-act="out">Çıkış</button>')+'<h1>Merhaba, '+E(st.n.split(" ")[0])+'</h1><p class="sub" style="margin:2px 0 14px">'+hm(Date.now())+' · bugünkü mola hakların</p>';
+  let h=hdr('<button class="btn s o" data-act="out">Çıkış</button>')+'<h1>Merhaba, '+E(st.n.split(" ")[0])+'</h1><p class="sub" style="margin:2px 0 14px">'+hm(Date.now())+' · bugünkü mola hakların</p>';
   if(mine)h+='<div class="hero" id="tk"><div class="tag" style="color:inherit;opacity:.8">'+E(mine.pn)+' · '+mine.d+' dk · başladı '+hm(mine.start)+'</div><div class="cd" id="mc" data-s="'+mine.start+'" data-d="'+mine.d+'"></div><button class="btn h" data-act="end" data-id="'+mine.id+'">Molayı bitir</button></div>';
   else h+=cfg.plan.map(p=>{const left=p.c-used(me,p.id);return'<div class="card row"><div style="flex:1"><b>'+E(p.n)+'</b><div class="tag">'+p.d+' dk · '+Math.max(left,0)+'/'+p.c+' hakkın kaldı</div></div><button class="btn s a" '+(left<=0?"disabled":"")+' data-act="start" data-id="'+p.id+'">Başlat</button></div>'}).join("")||'<div class="card">Mola planı yok.</div>';
   h+='<h2>Şu an molada ('+ob.length+(cfg.max?"/"+cfg.max:"")+')</h2><div class="card">'+(ob.length?ob.map(l=>'<div class="li"><span>'+E(l.sn)+' <span class="tag">'+E(l.pn)+'</span></span><b class="cd2" data-s="'+l.start+'" data-d="'+l.d+'"></b></div>').join(""):'<div class="tag">Kimse molada değil.</div>')+'</div>';
@@ -101,7 +101,7 @@ function vHome(){
 }
 function vAdmin(){
   const T=[["pano","Pano"],["staff","Personel"],["set","Ayarlar"]];
-  let h=top('<button class="btn s o" data-act="out">Çıkış</button>')+'<div class="tabs">'+T.map(t=>'<button class="'+(tab==t[0]?"on":"")+'" data-act="tab" data-id="'+t[0]+'">'+t[1]+'</button>').join("")+'</div>';
+  let h=hdr('<button class="btn s o" data-act="out">Çıkış</button>')+'<div class="tabs">'+T.map(t=>'<button class="'+(tab==t[0]?"on":"")+'" data-act="tab" data-id="'+t[0]+'">'+t[1]+'</button>').join("")+'</div>';
   if(tab=="pano"){
     const L=[...logs].sort((a,b)=>b.start-a.start),isT=day==dayKey(),d=new Date(day+"T12:00:00"),ob=open_();
     const done=L.filter(l=>l.end),avg=done.length?Math.round(done.reduce((a,l)=>a+dur(l),0)/done.length):0,lateN=L.filter(l=>dur(l)>l.d).length;
