@@ -43,7 +43,6 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 @media(prefers-reduced-motion:no-preference){.hero.end{animation:p 1s infinite alternate}@keyframes p{to{border-left-color:var(--bad)}}}
 </style></head><body><div class="w" id="app"><div class="card">Bağlanıyor…</div></div><div id="t" role="status"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 // Firebase konsolu > Proje ayarları > Web uygulaması kısmındaki değerleri buraya yapıştırın
@@ -60,13 +59,13 @@ let db,cfg={plan:[{id:"p1",n:"Çay molası",d:15,c:2},{id:"p2",n:"Yemek molası"
 me=LS.g("ck_me"),admin=false,view="login",tab="pano",day=dayKey(),unL=null,alerted={},delId="",cfgErr="",stage="başlangıç";
 const bad=e=>toast("Hata: "+((e&&e.message)||e));
 const fail=e=>{cfgErr=((e&&e.code)||"")+" "+((e&&e.message)||e);paint()};
-const wait=()=>cfgErr?'<div class="late">Veritabanına ulaşılamıyor: '+E(cfgErr)+'</div><div class="tag" style="margin-top:6px">Firestore Database oluşturuldu mu? Rules yayınlandı mı? Anonymous açık mı? (sürüm 3)</div>':"Bağlanıyor…";
+const wait=()=>cfgErr?'<div class="late">Veritabanına ulaşılamıyor: '+E(cfgErr)+'</div><div class="tag" style="margin-top:6px">Firestore Database oluşturuldu mu? Rules yayınlandı mı? Rules kısmında allow read, write: if true var mı? (sürüm 4)</div>':"Bağlanıyor…";
 const open_=()=>logs.filter(l=>!l.end),used=(s,p)=>logs.filter(l=>l.sid==s&&l.pid==p).length;
 const dur=l=>Math.round(((l.end||Date.now())-l.start)/6e4);
 
 async function init(){
   setTimeout(()=>{if(!cfgOk&&!cfgErr){cfgErr="zaman aşımı: "+stage;paint()}},12000);
-  try{firebase.initializeApp(FB);stage="anonim giriş";await Promise.race([firebase.auth().signInAnonymously(),new Promise((_,r)=>setTimeout(()=>r({code:"timeout",message:"Anonymous giriş yanıt vermedi"}),10000))])}catch(e){$("#app").innerHTML='<div class="card">Bağlantı kurulamadı: '+E(e.message)+'<br>Firebase ayarlarını ve Anonymous girişini kontrol edin.</div>';return}
+  try{firebase.initializeApp(FB);}catch(e){$("#app").innerHTML='<div class="card">Bağlantı kurulamadı: '+E(e.message)+'<br>Firebase ayarlarını kontrol edin.</div>';return}
   db=firebase.firestore();db.settings({experimentalAutoDetectLongPolling:true,merge:true});stage="Firestore bağlantısı";
   db.doc("cfg/main").onSnapshot(s=>{if(s.exists){cfg=Object.assign(cfg,s.data());cfgOk=true}else if(!s.metadata.fromCache)cfgOk=true;paint(1)},fail);
   db.collection("staff").onSnapshot(q=>{staff=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.n.localeCompare(b.n,"tr"));paint(1)},fail);
