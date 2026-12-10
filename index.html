@@ -29,19 +29,13 @@ input,select{font:inherit;padding:10px;border:1px solid var(--line);border-radiu
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const FB = {
-  apiKey: "AIzaSyDVZbP_LYbYVtmDPIR3mfQqEYs20QBLylU",
-  authDomain: "bar-skt-takip.firebaseapp.com",
-  projectId: "bar-skt-takip",
-  storageBucket: "bar-skt-takip.firebasestorage.app",
-  messagingSenderId: "667981178516",
-  appId: "1:667981178516:web:3618e7e73f31e924d33681"
-};
+// 1) Firebase konsolundan kendi proje ayarlarınızı buraya yapıştırın
+const FB={apiKey:"BURAYA",authDomain:"BURAYA.firebaseapp.com",projectId:"BURAYA",appId:"BURAYA"};
 const BRAND="Cookshop İstinye";
 firebase.initializeApp(FB);const db=firebase.firestore(),ref=db.collection("cfg").doc("main");
 const $=s=>document.querySelector(s),E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid=()=>Math.random().toString(36).slice(2,8),p2=n=>String(n).padStart(2,"0");
-const dayKey=()=>{const d=new Date(Date.now()-4*36e5);return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())};
+const dayKey=()=>{const d=new Date(Date.now()-4*36e5);return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())};  // gün saat 04:00'te döner
 const hm=t=>{const d=new Date(t);return p2(d.getHours())+":"+p2(d.getMinutes())};
 const sha=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("ck|"+s)))].map(x=>x.toString(16).padStart(2,"0")).join("");
 let CFG={plan:[{id:"p1",n:"Çay molası",d:15,c:2},{id:"p2",n:"Yemek molası",d:30,c:1}],staff:[],max:0,ntfy:"",pin:""},LOG=[],me=localStorage.getItem("ck_me")||"",view="home",curDay=dayKey(),unsub=null,alerted={};
@@ -81,6 +75,7 @@ function tick(){
 }
 setInterval(()=>view=="home"&&tick(),1000);
 
+// ---- Yönetici ----
 async function adminIn(){
   if(!CFG.pin){const a=prompt("İlk kurulum: yönetici şifresi belirleyin (en az 4 karakter)");if(!a||a.length<4)return;CFG.pin=await sha(a);await ref.set({pin:CFG.pin},{merge:true});return admin()}
   const a=prompt("Yönetici şifresi");if(a==null)return;if(await sha(a)!=CFG.pin)return toast("Şifre yanlış.");admin();
