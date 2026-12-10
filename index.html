@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>Cookshop İstinye · Mola</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;800&family=Inter:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#f6f1e7;--card:#fffdf8;--ink:#1d2b24;--mut:#6b756e;--line:#e4dccb;--acc:#e4572e;--hon:#f2b134;--ok:#2f7d4f;--bad:#c4372b;--hero:#1d2b24;--heroink:#fffdf8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a16;--card:#1b2620;--ink:#f1ece0;--mut:#9aa69d;--line:#2c3a32;--hero:#0b110e;--heroink:#f1ece0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121a16;--card:#1b2620;--ink:#f1ece0;--mut:#9aa69d;--line:#2c3a32;--hero:#0b110e;--heroink:#f1ece0;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;min-height:100vh}
+.w{max-width:560px;margin:0 auto;padding:16px}
+h1,h2,.brand{font-family:Fraunces,Georgia,serif;margin:0}
+h1{font-size:26px;line-height:1.15}h2{font-size:17px;margin:22px 0 10px}
+.sub,.tag{color:var(--mut);font-size:13px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+.logo{display:inline-flex;align-items:center;gap:8px;font-family:Fraunces,serif;font-weight:800;font-size:19px}
+.logo i{font-style:normal;background:var(--acc);color:#fff;border-radius:10px;width:34px;height:34px;display:grid;place-items:center;font-size:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.btn{font:inherit;font-weight:700;border:0;border-radius:10px;padding:13px 16px;background:var(--ink);color:var(--bg);width:100%;cursor:pointer}
+.btn.s{width:auto;padding:8px 13px;font-size:14px}.btn.o{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.a{background:var(--acc);color:#fff}.btn.h{background:var(--hon);color:#1d2b24}.btn.r{background:var(--bad);color:#fff}.btn:disabled{opacity:.35;cursor:default}
+input,select{font:inherit;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
+:is(.btn,input,select,summary):focus-visible{outline:3px solid var(--hon);outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:8px}.row>*{min-width:0}
+.hero{background:var(--hero);color:var(--heroink);border-radius:18px;padding:20px;margin-bottom:14px;border-left:8px solid var(--hon)}
+.hero .cd{font:800 60px/1.05 Fraunces,serif;font-variant-numeric:tabular-nums;margin:6px 0 12px}
+.over{color:#ff9c8f}
+.li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}.li:last-child{border:0}
+.late{color:var(--bad);font-weight:700;font-size:13px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;background:var(--line);padding:4px;border-radius:12px}
+.tabs button{flex:1;font:inherit;font-weight:600;font-size:14px;border:0;background:transparent;color:var(--mut);padding:9px;border-radius:9px;cursor:pointer}
+.tabs button.on{background:var(--card);color:var(--ink)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.st b{display:block;font:800 30px/1.1 Fraunces,serif}.st.hot b{color:var(--acc)}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;background:var(--acc);border-radius:6px}
+.dn{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.dn b{text-transform:capitalize}
+#t{position:fixed;left:14px;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);border-radius:10px;padding:13px;text-align:center;display:none;z-index:9;font-weight:600}
+summary{cursor:pointer;font-weight:600;padding:6px 0}
+@media(prefers-reduced-motion:no-preference){.hero.end{animation:p 1s infinite alternate}@keyframes p{to{border-left-color:var(--bad)}}}
+</style></head><body><div class="w" id="app"><div class="card">Bağlanıyor…</div></div><div id="t" role="status"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// Firebase konsolu > Proje ayarları > Web uygulaması kısmındaki değerleri buraya yapıştırın
+const FB={apiKey:"BURAYA",authDomain:"BURAYA.firebaseapp.com",projectId:"BURAYA",appId:"BURAYA"};
+const $=s=>document.querySelector(s),E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const p2=n=>String(n).padStart(2,"0"),uid=()=>Math.random().toString(36).slice(2,9);
+const LS={g:k=>{try{return localStorage.getItem(k)||""}catch(e){return""}},s:(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}};
+const dayKey=()=>{const d=new Date(Date.now()-4*36e5);return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())};
+const hm=t=>{const d=new Date(t);return p2(d.getHours())+":"+p2(d.getMinutes())};
+const fmt=ms=>{const s=Math.abs(Math.round(ms/1e3));return(ms<0?"+":"")+p2(Math.floor(s/60))+":"+p2(s%60)};
+const sha=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("ck|"+s)))].map(x=>x.toString(16).padStart(2,"0")).join("");
+const toast=m=>{const t=$("#t");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",3500)};
+let db,cfg={plan:[{id:"p1",n:"Çay molası",d:15,c:2},{id:"p2",n:"Yemek molası",d:30,c:1}],max:0,ah:""},staff=[],logs=[],cfgOk=false,
+me=LS.g("ck_me"),admin=false,view="login",tab="pano",day=dayKey(),unL=null,alerted={},delId="";
+const bad=e=>toast("Hata: "+((e&&e.message)||e));
+const open_=()=>logs.filter(l=>!l.end),used=(s,p)=>logs.filter(l=>l.sid==s&&l.pid==p).length;
+const dur=l=>Math.round(((l.end||Date.now())-l.start)/6e4);
+
+async function init(){
+  try{firebase.initializeApp(FB);await firebase.auth().signInAnonymously()}catch(e){$("#app").innerHTML='<div class="card">Bağlantı kurulamadı: '+E(e.message)+'<br>Firebase ayarlarını ve Anonymous girişini kontrol edin.</div>';return}
+  db=firebase.firestore();
+  db.doc("cfg/main").onSnapshot(s=>{if(s.exists){cfg=Object.assign(cfg,s.data());cfgOk=true}else if(!s.metadata.fromCache)cfgOk=true;paint(1)},bad);
+  db.collection("staff").onSnapshot(q=>{staff=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.n.localeCompare(b.n,"tr"));paint(1)},bad);
+  listen();setInterval(tick,1000);
+}
+function listen(){unL&&unL();unL=db.collection("logs").where("day","==",day).onSnapshot(q=>{logs=q.docs.map(d=>({id:d.id,...d.data()}));paint(1)},bad)}
+function paint(soft){
+  if(soft&&document.activeElement&&/INPUT|SELECT/.test(document.activeElement.tagName))return;
+  if(view=="home"&&!staff.find(s=>s.id==me)&&staff.length)return out();
+  ({login:vLogin,home:vHome,alogin:vALogin,admin:vAdmin})[view]()
+}
+function out(){me="";LS.s("ck_me","");admin=false;view="login";paint()}
+const top=(r)=>'<div class="top"><span class="logo"><i>☕</i>Cookshop İstinye</span>'+(r||"")+'</div>';
+
+function vLogin(){
+  $("#app").innerHTML=top()+'<h1>Hoş geldin 👋</h1><p class="sub">Adını seç, şifrenle gir.</p>'+
+  (staff.length?'<div class="card"><select id="who" aria-label="Adın"><option value="">Adını seç</option>'+staff.map(s=>'<option value="'+s.id+'"'+(s.id==me?" selected":"")+'>'+E(s.n)+'</option>').join("")+'</select><div style="height:10px"></div><input id="pw" type="password" placeholder="Şifren" autocomplete="current-password" aria-label="Şifre"><div style="height:12px"></div><button class="btn a" data-act="login">Giriş yap</button></div>':'<div class="card">Henüz personel eklenmemiş. Yönetici girişinden personel ekleyin.</div>')+
+  '<button class="btn s o" data-act="toA" style="margin-top:6px">Yönetici girişi</button>';
+  const pw=$("#pw");pw&&pw.addEventListener("keydown",e=>e.key=="Enter"&&act("login"));
+}
+function vALogin(){
+  const first=cfgOk&&!cfg.ah;
+  $("#app").innerHTML=top('<button class="btn s o" data-act="toL">Geri</button>')+'<h1>Yönetici</h1><p class="sub">'+(first?"İlk kurulum: yönetici şifresi belirleyin (en az 4 karakter).":"Yönetici şifrenizi girin.")+'</p><div class="card">'+(cfgOk?'<input id="ap" type="password" placeholder="'+(first?"Yeni şifre":"Şifre")+'" aria-label="Yönetici şifresi"><div style="height:12px"></div><button class="btn a" data-act="alogin">'+(first?"Şifreyi kaydet ve gir":"Giriş")+'</button>':"Bağlanıyor…")+'</div>';
+  const ap=$("#ap");ap&&ap.addEventListener("keydown",e=>e.key=="Enter"&&act("alogin"));
+}
+function vHome(){
+  const st=staff.find(s=>s.id==me);if(!st)return;
+  const mine=open_().find(l=>l.sid==me),ob=open_();
+  let h=top('<button class="btn s o" data-act="out">Çıkış</button>')+'<h1>Merhaba, '+E(st.n.split(" ")[0])+'</h1><p class="sub" style="margin:2px 0 14px">'+hm(Date.now())+' · bugünkü mola hakların</p>';
+  if(mine)h+='<div class="hero" id="tk"><div class="tag" style="color:inherit;opacity:.8">'+E(mine.pn)+' · '+mine.d+' dk · başladı '+hm(mine.start)+'</div><div class="cd" id="mc" data-s="'+mine.start+'" data-d="'+mine.d+'"></div><button class="btn h" data-act="end" data-id="'+mine.id+'">Molayı bitir</button></div>';
+  else h+=cfg.plan.map(p=>{const left=p.c-used(me,p.id);return'<div class="card row"><div style="flex:1"><b>'+E(p.n)+'</b><div class="tag">'+p.d+' dk · '+Math.max(left,0)+'/'+p.c+' hakkın kaldı</div></div><button class="btn s a" '+(left<=0?"disabled":"")+' data-act="start" data-id="'+p.id+'">Başlat</button></div>'}).join("")||'<div class="card">Mola planı yok.</div>';
+  h+='<h2>Şu an molada ('+ob.length+(cfg.max?"/"+cfg.max:"")+')</h2><div class="card">'+(ob.length?ob.map(l=>'<div class="li"><span>'+E(l.sn)+' <span class="tag">'+E(l.pn)+'</span></span><b class="cd2" data-s="'+l.start+'" data-d="'+l.d+'"></b></div>').join(""):'<div class="tag">Kimse molada değil.</div>')+'</div>';
+  h+='<details class="card"><summary>Şifremi değiştir</summary><div class="row" style="margin-top:8px"><input id="np" type="password" placeholder="Yeni şifre (en az 4)" aria-label="Yeni şifre"><button class="btn s" data-act="mypw">Kaydet</button></div></details>';
+  $("#app").innerHTML=h;tick();
+}
+function vAdmin(){
+  const T=[["pano","Pano"],["staff","Personel"],["set","Ayarlar"]];
+  let h=top('<button class="btn s o" data-act="out">Çıkış</button>')+'<div class="tabs">'+T.map(t=>'<button class="'+(tab==t[0]?"on":"")+'" data-act="tab" data-id="'+t[0]+'">'+t[1]+'</button>').join("")+'</div>';
+  if(tab=="pano"){
+    const L=[...logs].sort((a,b)=>b.start-a.start),isT=day==dayKey(),d=new Date(day+"T12:00:00"),ob=open_();
+    const done=L.filter(l=>l.end),avg=done.length?Math.round(done.reduce((a,l)=>a+dur(l),0)/done.length):0,lateN=L.filter(l=>dur(l)>l.d).length;
+    const per=staff.map(s=>({n:s.n,m:L.filter(l=>l.sid==s.id).reduce((a,l)=>a+dur(l),0),c:L.filter(l=>l.sid==s.id).length})),mx=Math.max(1,...per.map(p=>p.m));
+    h+='<div class="dn"><button class="btn s o" data-act="day" data-id="-1">‹</button><b>'+d.toLocaleDateString("tr-TR",{weekday:"long",day:"numeric",month:"long"})+'</b><button class="btn s o" data-act="day" data-id="1" '+(isT?"disabled":"")+'>›</button></div>';
+    h+='<div class="grid"><div class="st hot"><span class="tag">Şu an molada</span><b>'+ob.length+(cfg.max?"/"+cfg.max:"")+'</b></div><div class="st"><span class="tag">Toplam mola</span><b>'+L.length+'</b></div><div class="st"><span class="tag">Ortalama süre</span><b>'+avg+' dk</b></div><div class="st"><span class="tag">Süre aşımı</span><b style="color:'+(lateN?"var(--bad)":"inherit")+'">'+lateN+'</b></div></div>';
+    if(ob.length)h+='<h2>Canlı</h2><div class="card">'+ob.map(l=>'<div class="li"><span>'+E(l.sn)+' <span class="tag">'+E(l.pn)+' · '+hm(l.start)+'</span></span><b class="cd2" data-s="'+l.start+'" data-d="'+l.d+'"></b></div>').join("")+'</div>';
+    h+='<h2>Personel başına süre</h2><div class="card">'+(per.length?per.map(p=>'<div style="margin-bottom:10px"><div class="row" style="margin:0;justify-content:space-between"><span>'+E(p.n)+'</span><span class="tag">'+p.c+' mola · '+p.m+' dk</span></div><div class="bar"><i style="width:'+Math.round(p.m/mx*100)+'%"></i></div></div>').join(""):'<div class="tag">Personel yok.</div>')+'</div>';
+    h+='<h2>Kayıtlar</h2><div class="card">'+(L.length?L.map(l=>{const u=dur(l);return'<div class="li"><span>'+E(l.sn)+' <span class="tag">'+E(l.pn)+' · '+hm(l.start)+(l.end?"–"+hm(l.end):" · devam ediyor")+'</span></span><span class="'+(u>l.d?"late":"tag")+'">'+u+'/'+l.d+' dk</span></div>'}).join(""):'<div class="tag">Bu gün için kayıt yok.</div>')+'</div><button class="btn o" data-act="csv">CSV indir</button>';
+  }
+  if(tab=="staff"){
+    h+='<div class="card"><b>Yeni personel</b><div style="height:8px"></div><input id="nn" placeholder="Ad Soyad" aria-label="Ad soyad"><div style="height:8px"></div><input id="npw" type="password" placeholder="Başlangıç şifresi (en az 4)" aria-label="Başlangıç şifresi"><div style="height:10px"></div><button class="btn a" data-act="addst">Ekle</button></div>';
+    h+=staff.map(s=>'<div class="card"><div class="row" style="justify-content:space-between"><b>'+E(s.n)+'</b>'+(delId==s.id?'<button class="btn s r" data-act="del" data-id="'+s.id+'">Emin misin? Sil</button>':'<button class="btn s o" data-act="askdel" data-id="'+s.id+'">Sil</button>')+'</div><div class="row" style="margin:0"><input id="r_'+s.id+'" type="password" placeholder="Yeni şifre ata" aria-label="Yeni şifre"><button class="btn s" data-act="reset" data-id="'+s.id+'">Sıfırla</button></div></div>').join("");
+  }
+  if(tab=="set"){
+    h+='<div class="sub" style="margin-bottom:8px">Mola adı · süre (dk) · günlük hak</div>'+cfg.plan.map(p=>'<div class="row pr" data-id="'+p.id+'"><input class="pn" value="'+E(p.n)+'" aria-label="Mola adı"><input class="pd" type="number" min="1" value="'+p.d+'" style="width:76px" aria-label="Süre"><input class="pc" type="number" min="0" value="'+p.c+'" style="width:64px" aria-label="Hak"><button class="btn s r" data-act="delp" data-id="'+p.id+'" aria-label="Sil">✕</button></div>').join("")+'<button class="btn s o" data-act="addp">+ Mola ekle</button>';
+    h+='<h2>Aynı anda molada</h2><div class="row"><label style="flex:1" for="mx">En fazla kaç kişi? <span class="tag">(0 = sınırsız)</span></label><input id="mx" type="number" min="0" value="'+cfg.max+'" style="width:76px"></div><button class="btn a" data-act="savecfg">Kaydet</button>';
+    h+='<h2>Yönetici şifresi</h2><div class="row"><input id="nap" type="password" placeholder="Yeni yönetici şifresi" aria-label="Yeni yönetici şifresi"><button class="btn s" data-act="newap">Değiştir</button></div>';
+  }
+  $("#app").innerHTML=h;tick();
+}
+function collect(){const g=s=>[...document.querySelectorAll(s)];if(!g(".pr").length)return;
+  cfg.plan=g(".pr").map(r=>({id:r.dataset.id,n:r.querySelector(".pn").value.trim(),d:Math.max(1,+r.querySelector(".pd").value||1),c:Math.max(0,+r.querySelector(".pc").value||0)})).filter(p=>p.n);
+  const m=$("#mx");if(m)cfg.max=Math.max(0,+m.value||0)}
+const val=s=>($(s)||{}).value||"";
+async function act(a,id){try{switch(a){
+  case"toA":view="alogin";return paint();
+  case"toL":view="login";return paint();
+  case"out":return out();
+  case"login":{const s=staff.find(x=>x.id==val("#who"));if(!s)return toast("Adını seç.");if(await sha(s.id+"|"+val("#pw"))!=s.h)return toast("Şifre yanlış.");me=s.id;LS.s("ck_me",me);day=dayKey();listen();view="home";return paint()}
+  case"alogin":{const p=val("#ap");if(!cfg.ah){if(p.length<4)return toast("En az 4 karakter.");cfg.ah=await sha("admin|"+p);await db.doc("cfg/main").set(cfg)}else if(await sha("admin|"+p)!=cfg.ah)return toast("Şifre yanlış.");admin=true;view="admin";tab="pano";return paint()}
+  case"tab":collect();tab=id;delId="";return paint();
+  case"day":{const d=new Date(day+"T12:00:00");d.setDate(d.getDate()+ +id);day=d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());listen();return paint()}
+  case"start":{const p=cfg.plan.find(x=>x.id==id),s=staff.find(x=>x.id==me);if(!p||!s)return;
+    if(open_().some(l=>l.sid==me))return toast("Önce devam eden molanı bitir.");
+    if(used(me,id)>=p.c)return toast("Bugünkü hakkın bitti.");
+    if(cfg.max&&open_().length>=cfg.max)return toast("Şu an en fazla "+cfg.max+" kişi molada olabilir.");
+    return db.doc("logs/"+uid()).set({day:dayKey(),sid:me,sn:s.n,pid:p.id,pn:p.n,d:p.d,start:Date.now(),end:null})}
+  case"end":return db.doc("logs/"+id).update({end:Date.now()});
+  case"mypw":{const p=val("#np");if(p.length<4)return toast("En az 4 karakter.");const s=staff.find(x=>x.id==me);await db.doc("staff/"+me).set({n:s.n,h:await sha(me+"|"+p)});toast("Şifren değişti.");$("#np").value="";return}
+  case"addst":{const n=val("#nn").trim(),p=val("#npw");if(!n||p.length<4)return toast("Ad ve en az 4 karakterlik şifre gerekli.");const i=uid();await db.doc("staff/"+i).set({n,h:await sha(i+"|"+p)});$("#nn").value=$("#npw").value="";return toast(n+" eklendi.")}
+  case"reset":{const p=val("#r_"+id);if(p.length<4)return toast("En az 4 karakter.");const s=staff.find(x=>x.id==id);await db.doc("staff/"+id).set({n:s.n,h:await sha(id+"|"+p)});$("#r_"+id).value="";return toast("Şifre güncellendi.")}
+  case"askdel":delId=id;return paint();
+  case"del":delId="";return db.doc("staff/"+id).delete();
+  case"addp":collect();cfg.plan.push({id:uid(),n:"Yeni mola",d:15,c:1});return paint();
+  case"delp":collect();cfg.plan=cfg.plan.filter(p=>p.id!=id);return paint();
+  case"savecfg":collect();await db.doc("cfg/main").set(cfg);return toast("Kaydedildi.");
+  case"newap":{const p=val("#nap");if(p.length<4)return toast("En az 4 karakter.");cfg.ah=await sha("admin|"+p);await db.doc("cfg/main").set(cfg);$("#nap").value="";return toast("Yönetici şifresi değişti.")}
+  case"csv":{const dl={save:({filename,data})=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"text/csv;charset=utf-8"}));a.download=filename;a.click()}};
+    const rows=[["Personel","Mola","Başlangıç","Bitiş","Süre (dk)","Planlanan (dk)"],...[...logs].sort((a,b)=>a.start-b.start).map(l=>[l.sn,l.pn,hm(l.start),l.end?hm(l.end):"",dur(l),l.d])];
+    return dl.save({filename:"cookshop-istinye-mola-"+day+".csv",data:"\ufeff"+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(";")).join("\n")})}
+}}catch(e){bad(e)}}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");b&&!b.disabled&&act(b.dataset.act,b.dataset.id)});
+function tick(){
+  if(db&&view!="admin"&&day!=dayKey()){day=dayKey();listen()}
+  document.querySelectorAll("#mc,.cd2").forEach(e=>{const r=+e.dataset.s+e.dataset.d*6e4-Date.now();e.textContent=fmt(r);e.classList.toggle("over",r<0)});
+  const mine=open_().find(l=>l.sid==me),tk=$("#tk");
+  if(mine&&tk&&view=="home"){const o=mine.start+mine.d*6e4<Date.now();tk.classList.toggle("end",o);if(o&&!alerted[mine.id]){alerted[mine.id]=1;navigator.vibrate&&navigator.vibrate([400,200,400]);toast("Molan bitti, postana dön.")}}
+}
+init().then(()=>paint(),bad);
+</script></body></html>
