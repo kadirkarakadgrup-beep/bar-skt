@@ -57,19 +57,22 @@ const fmt=ms=>{const s=Math.abs(Math.round(ms/1e3));return(ms<0?"+":"")+p2(Math.
 const sha=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("ck|"+s)))].map(x=>x.toString(16).padStart(2,"0")).join("");
 const toast=m=>{const t=$("#t");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",3500)};
 let db,cfg={plan:[{id:"p1",n:"Çay molası",d:15,c:2},{id:"p2",n:"Yemek molası",d:30,c:1}],max:0,ah:""},staff=[],logs=[],cfgOk=false,
-me=LS.g("ck_me"),admin=false,view="login",tab="pano",day=dayKey(),unL=null,alerted={},delId="";
+me=LS.g("ck_me"),admin=false,view="login",tab="pano",day=dayKey(),unL=null,alerted={},delId="",cfgErr="";
 const bad=e=>toast("Hata: "+((e&&e.message)||e));
+const fail=e=>{cfgErr=((e&&e.code)||"")+" "+((e&&e.message)||e);paint()};
+const wait=()=>cfgErr?'<div class="late">Veritabanına ulaşılamıyor: '+E(cfgErr)+'</div><div class="tag" style="margin-top:6px">Firestore Database oluşturuldu mu? Rules yayınlandı mı? Anonymous açık mı?</div>':"Bağlanıyor…";
 const open_=()=>logs.filter(l=>!l.end),used=(s,p)=>logs.filter(l=>l.sid==s&&l.pid==p).length;
 const dur=l=>Math.round(((l.end||Date.now())-l.start)/6e4);
 
 async function init(){
   try{firebase.initializeApp(FB);await firebase.auth().signInAnonymously()}catch(e){$("#app").innerHTML='<div class="card">Bağlantı kurulamadı: '+E(e.message)+'<br>Firebase ayarlarını ve Anonymous girişini kontrol edin.</div>';return}
   db=firebase.firestore();
-  db.doc("cfg/main").onSnapshot(s=>{if(s.exists){cfg=Object.assign(cfg,s.data());cfgOk=true}else if(!s.metadata.fromCache)cfgOk=true;paint(1)},bad);
-  db.collection("staff").onSnapshot(q=>{staff=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.n.localeCompare(b.n,"tr"));paint(1)},bad);
+  setTimeout(()=>{if(!cfgOk&&!cfgErr){cfgErr="zaman aşımı (sunucudan yanıt yok)";paint()}},8000);
+  db.doc("cfg/main").onSnapshot(s=>{if(s.exists){cfg=Object.assign(cfg,s.data());cfgOk=true}else if(!s.metadata.fromCache)cfgOk=true;paint(1)},fail);
+  db.collection("staff").onSnapshot(q=>{staff=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.n.localeCompare(b.n,"tr"));paint(1)},fail);
   listen();setInterval(tick,1000);
 }
-function listen(){unL&&unL();unL=db.collection("logs").where("day","==",day).onSnapshot(q=>{logs=q.docs.map(d=>({id:d.id,...d.data()}));paint(1)},bad)}
+function listen(){unL&&unL();unL=db.collection("logs").where("day","==",day).onSnapshot(q=>{logs=q.docs.map(d=>({id:d.id,...d.data()}));paint(1)},fail)}
 function paint(soft){
   if(soft&&document.activeElement&&/INPUT|SELECT/.test(document.activeElement.tagName))return;
   if(view=="home"&&!staff.find(s=>s.id==me)&&staff.length)return out();
@@ -79,14 +82,14 @@ function out(){me="";LS.s("ck_me","");admin=false;view="login";paint()}
 const hdr=(r)=>'<div class="top"><span class="logo"><i>☕</i>Cookshop İstinye</span>'+(r||"")+'</div>';
 
 function vLogin(){
-  $("#app").innerHTML=hdr()+'<h1>Hoş geldin 👋</h1><p class="sub">Adını seç, şifrenle gir.</p>'+
+  $("#app").innerHTML=hdr()+'<h1>Hoş geldin 👋</h1><p class="sub">Adını seç, şifrenle gir.</p>'+(cfgErr?'<div class="card">'+wait()+'</div>':'')+
   (staff.length?'<div class="card"><select id="who" aria-label="Adın"><option value="">Adını seç</option>'+staff.map(s=>'<option value="'+s.id+'"'+(s.id==me?" selected":"")+'>'+E(s.n)+'</option>').join("")+'</select><div style="height:10px"></div><input id="pw" type="password" placeholder="Şifren" autocomplete="current-password" aria-label="Şifre"><div style="height:12px"></div><button class="btn a" data-act="login">Giriş yap</button></div>':'<div class="card">Henüz personel eklenmemiş. Yönetici girişinden personel ekleyin.</div>')+
   '<button class="btn s o" data-act="toA" style="margin-top:6px">Yönetici girişi</button>';
   const pw=$("#pw");pw&&pw.addEventListener("keydown",e=>e.key=="Enter"&&act("login"));
 }
 function vALogin(){
   const first=cfgOk&&!cfg.ah;
-  $("#app").innerHTML=hdr('<button class="btn s o" data-act="toL">Geri</button>')+'<h1>Yönetici</h1><p class="sub">'+(first?"İlk kurulum: yönetici şifresi belirleyin (en az 4 karakter).":"Yönetici şifrenizi girin.")+'</p><div class="card">'+(cfgOk?'<input id="ap" type="password" placeholder="'+(first?"Yeni şifre":"Şifre")+'" aria-label="Yönetici şifresi"><div style="height:12px"></div><button class="btn a" data-act="alogin">'+(first?"Şifreyi kaydet ve gir":"Giriş")+'</button>':"Bağlanıyor…")+'</div>';
+  $("#app").innerHTML=hdr('<button class="btn s o" data-act="toL">Geri</button>')+'<h1>Yönetici</h1><p class="sub">'+(first?"İlk kurulum: yönetici şifresi belirleyin (en az 4 karakter).":"Yönetici şifrenizi girin.")+'</p><div class="card">'+(cfgOk?'<input id="ap" type="password" placeholder="'+(first?"Yeni şifre":"Şifre")+'" aria-label="Yönetici şifresi"><div style="height:12px"></div><button class="btn a" data-act="alogin">'+(first?"Şifreyi kaydet ve gir":"Giriş")+'</button>':wait())+'</div>';
   const ap=$("#ap");ap&&ap.addEventListener("keydown",e=>e.key=="Enter"&&act("alogin"));
 }
 function vHome(){
