@@ -57,17 +57,17 @@ const fmt=ms=>{const s=Math.abs(Math.round(ms/1e3));return(ms<0?"+":"")+p2(Math.
 const sha=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("ck|"+s)))].map(x=>x.toString(16).padStart(2,"0")).join("");
 const toast=m=>{const t=$("#t");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",3500)};
 let db,cfg={plan:[{id:"p1",n:"Çay molası",d:15,c:2},{id:"p2",n:"Yemek molası",d:30,c:1}],max:0,ah:""},staff=[],logs=[],cfgOk=false,
-me=LS.g("ck_me"),admin=false,view="login",tab="pano",day=dayKey(),unL=null,alerted={},delId="",cfgErr="";
+me=LS.g("ck_me"),admin=false,view="login",tab="pano",day=dayKey(),unL=null,alerted={},delId="",cfgErr="",stage="başlangıç";
 const bad=e=>toast("Hata: "+((e&&e.message)||e));
 const fail=e=>{cfgErr=((e&&e.code)||"")+" "+((e&&e.message)||e);paint()};
-const wait=()=>cfgErr?'<div class="late">Veritabanına ulaşılamıyor: '+E(cfgErr)+'</div><div class="tag" style="margin-top:6px">Firestore Database oluşturuldu mu? Rules yayınlandı mı? Anonymous açık mı?</div>':"Bağlanıyor…";
+const wait=()=>cfgErr?'<div class="late">Veritabanına ulaşılamıyor: '+E(cfgErr)+'</div><div class="tag" style="margin-top:6px">Firestore Database oluşturuldu mu? Rules yayınlandı mı? Anonymous açık mı? (sürüm 3)</div>':"Bağlanıyor…";
 const open_=()=>logs.filter(l=>!l.end),used=(s,p)=>logs.filter(l=>l.sid==s&&l.pid==p).length;
 const dur=l=>Math.round(((l.end||Date.now())-l.start)/6e4);
 
 async function init(){
-  try{firebase.initializeApp(FB);await firebase.auth().signInAnonymously()}catch(e){$("#app").innerHTML='<div class="card">Bağlantı kurulamadı: '+E(e.message)+'<br>Firebase ayarlarını ve Anonymous girişini kontrol edin.</div>';return}
-  db=firebase.firestore();
-  setTimeout(()=>{if(!cfgOk&&!cfgErr){cfgErr="zaman aşımı (sunucudan yanıt yok)";paint()}},8000);
+  setTimeout(()=>{if(!cfgOk&&!cfgErr){cfgErr="zaman aşımı: "+stage;paint()}},12000);
+  try{firebase.initializeApp(FB);stage="anonim giriş";await Promise.race([firebase.auth().signInAnonymously(),new Promise((_,r)=>setTimeout(()=>r({code:"timeout",message:"Anonymous giriş yanıt vermedi"}),10000))])}catch(e){$("#app").innerHTML='<div class="card">Bağlantı kurulamadı: '+E(e.message)+'<br>Firebase ayarlarını ve Anonymous girişini kontrol edin.</div>';return}
+  db=firebase.firestore();db.settings({experimentalAutoDetectLongPolling:true,merge:true});stage="Firestore bağlantısı";
   db.doc("cfg/main").onSnapshot(s=>{if(s.exists){cfg=Object.assign(cfg,s.data());cfgOk=true}else if(!s.metadata.fromCache)cfgOk=true;paint(1)},fail);
   db.collection("staff").onSnapshot(q=>{staff=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.n.localeCompare(b.n,"tr"));paint(1)},fail);
   listen();setInterval(tick,1000);
